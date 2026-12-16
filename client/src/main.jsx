@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowUp, ClipboardCheck, ExternalLink, Globe2, Landmark, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowUp, ExternalLink } from "lucide-react";
+import FloatingNavbar from "./components/FloatingNavbar";
 import SevaOnePortal from "./components/SevaOnePortal";
 import ScannerModule from "./components/ScannerModule";
 import IssueRegisterView from "./components/IssueRegisterView";
@@ -66,10 +67,9 @@ function ImprovedPreviewView({ scanContext, onBackToScanner, onOpenSevaOne }) {
 
 function App() {
   const [module, setModule] = useState("portal");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [portalPage, setPortalPage] = useState("home");
   const [scanContext, setScanContext] = useState(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const menuRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 300);
@@ -77,113 +77,51 @@ function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    const onKey = e => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    const onClickOutside = e => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClickOutside);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClickOutside);
-    };
-  }, []);
-
-  const selectModule = next => {
-    setModule(next);
-    setMenuOpen(false);
+  const handleSelectNav = id => {
+    if (id === "about") {
+      setModule("portal");
+      setPortalPage("about");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (id === "portal") {
+      setPortalPage("home");
+    }
+    setModule(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
     <div className="app-shell">
       <div className="app-main">
-        <div className="app-topbar" role="region" aria-label="AccessGov workspace toolbar" ref={menuRef}>
-          <div className="topbar-left">
-            <button
-              type="button"
-              className="floating-menu-trigger"
-              aria-expanded={menuOpen}
-              aria-controls="workspace-floating-bar"
-              aria-label={menuOpen ? "Close workspace menu" : "Open workspace menu"}
-              onClick={() => setMenuOpen(v => !v)}
-            >
-              {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-            </button>
-            <div className="topbar-brand">
-              <strong>
-                access<span>gov</span>
-              </strong>
-            </div>
-          </div>
-
-          <span className="prototype-pill">Prototype environment</span>
-
-          {menuOpen && (
-            <aside
-              id="workspace-floating-bar"
-              className="floating-workspace-bar"
-              aria-label="AccessGov workspace modules"
-            >
-              <div className="floating-bar-header">
-                <p>ACCESSIBLE GOVERNMENT WEB</p>
-                <kbd className="esc-hint dark">Esc</kbd>
-              </div>
-              <button
-                type="button"
-                className={module === "portal" ? "active" : ""}
-                onClick={() => selectModule("portal")}
-              >
-                <Landmark size={18} aria-hidden="true" /> Reconstructed portal
-              </button>
-              <button
-                type="button"
-                className={module === "scanner" ? "active" : ""}
-                onClick={() => selectModule("scanner")}
-              >
-                <Globe2 size={18} aria-hidden="true" /> Accessibility scanner
-              </button>
-              <button
-                type="button"
-                className={module === "register" ? "active" : ""}
-                onClick={() => selectModule("register")}
-              >
-                <ClipboardCheck size={18} aria-hidden="true" /> Issue register
-              </button>
-              <div className="sidebar-note">
-                <ShieldCheck size={17} aria-hidden="true" />
-                <span>
-                  <b>WCAG 2.2 AA target</b>
-                  <small>Seva One reconstruction</small>
-                </span>
-              </div>
-            </aside>
-          )}
-        </div>
+        <FloatingNavbar
+          activeModule={module}
+          activePortalPage={portalPage}
+          onSelectModule={handleSelectNav}
+          onStartScanning={() => handleSelectNav("scanner")}
+        />
 
         {module === "portal" && (
           <SevaOnePortal
-            onScan={() => selectModule("scanner")}
+            onScan={() => handleSelectNav("scanner")}
             scanContext={scanContext}
+            externalPage={portalPage}
+            onExternalPageSync={setPortalPage}
           />
         )}
         {module === "scanner" && (
           <ScannerModule
             onViewImproved={report => {
               setScanContext(report);
-              selectModule("preview");
+              setModule("preview");
             }}
           />
         )}
         {module === "preview" && scanContext && (
           <ImprovedPreviewView
             scanContext={scanContext}
-            onBackToScanner={() => selectModule("scanner")}
-            onOpenSevaOne={() => selectModule("portal")}
+            onBackToScanner={() => handleSelectNav("scanner")}
+            onOpenSevaOne={() => handleSelectNav("portal")}
           />
         )}
         {module === "register" && <IssueRegisterView />}

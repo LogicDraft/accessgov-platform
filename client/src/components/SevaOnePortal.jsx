@@ -45,8 +45,8 @@ function Breadcrumb({ title, onHome }) {
   );
 }
 
-export default function SevaOnePortal({ onScan, scanContext }) {
-  const [activePage, setActivePage] = useState("home");
+export default function SevaOnePortal({ onScan, scanContext, externalPage, onExternalPageSync }) {
+  const [activePage, setActivePage] = useState(externalPage || "home");
   const [lang, setLang] = useState("en");
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -81,8 +81,15 @@ export default function SevaOnePortal({ onScan, scanContext }) {
 
   const navigate = pageId => {
     setActivePage(pageId);
+    if (onExternalPageSync) onExternalPageSync(pageId);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  React.useEffect(() => {
+    if (externalPage && externalPage !== activePage) {
+      setActivePage(externalPage);
+    }
+  }, [externalPage]);
 
   const handleFeedbackSubmit = e => {
     e.preventDefault();
