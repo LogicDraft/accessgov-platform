@@ -11,8 +11,9 @@
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/preview/(.*)", "destination": "/api/preview/$1" }
+    { "source": "/api", "destination": "/api?__route=/api" },
+    { "source": "/api/:path*", "destination": "/api?__route=/api/:path*" },
+    { "source": "/preview/:path*", "destination": "/api?__route=/preview/:path*" }
   ],
   "headers": [
     {
