@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   Eye,
@@ -27,7 +27,44 @@ export default function SevaOneHeader({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [hoveredNavId, setHoveredNavId] = useState(null);
+  const [navPillStyle, setNavPillStyle] = useState({ left: 0, width: 0, opacity: 0 });
   const navRef = useRef(null);
+  const desktopNavRef = useRef(null);
+  const navItemRefs = useRef({});
+
+  const activeNavId = (() => {
+    for (const item of NAV_STRUCTURE) {
+      if (item.id === activePage) return item.id;
+      if (item.children?.some(c => c.id === activePage)) return item.id;
+    }
+    return activePage;
+  })();
+
+  const targetNavId = hoveredNavId || openDropdown || activeNavId;
+
+  const updateNavPill = useCallback(() => {
+    const container = desktopNavRef.current;
+    const el = navItemRefs.current[targetNavId];
+    if (!container || !el) {
+      setNavPillStyle(s => ({ ...s, opacity: 0 }));
+      return;
+    }
+    setNavPillStyle({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      opacity: 1
+    });
+  }, [targetNavId]);
+
+  useLayoutEffect(() => {
+    updateNavPill();
+  }, [updateNavPill, lang]);
+
+  useEffect(() => {
+    window.addEventListener("resize", updateNavPill);
+    return () => window.removeEventListener("resize", updateNavPill);
+  }, [updateNavPill]);
 
   useEffect(() => {
     const handleKey = e => {
@@ -198,19 +235,46 @@ export default function SevaOneHeader({
 
       {/* Main Navigation Bar below utility bar */}
       <div className="site-nav-row">
-        <nav className="desktop-nav" aria-label="Primary navigation">
+        <nav
+          className="desktop-nav"
+          aria-label="Primary navigation"
+          ref={desktopNavRef}
+          onMouseLeave={() => setHoveredNavId(null)}
+          onBlur={e => {
+            if (!desktopNavRef.current?.contains(e.relatedTarget)) {
+              setHoveredNavId(null);
+            }
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className={`seva-nav-sliding-pill ${hoveredNavId && hoveredNavId !== activeNavId ? "is-hovering" : "is-active"}`}
+            style={{
+              transform: `translateX(${navPillStyle.left}px)`,
+              width: `${navPillStyle.width}px`,
+              opacity: navPillStyle.opacity
+            }}
+          />
           {NAV_STRUCTURE.map(item =>
             item.children ? (
-              <div className="nav-dropdown" key={item.id}>
+              <div
+                className="nav-dropdown"
+                key={item.id}
+                ref={el => {
+                  navItemRefs.current[item.id] = el;
+                }}
+              >
                 <button
                   type="button"
-                  className="nav-dropdown-btn"
+                  className={`nav-dropdown-btn ${activeNavId === item.id ? "active-link" : ""} ${openDropdown === item.id ? "is-open" : ""}`}
                   aria-haspopup="true"
                   aria-expanded={openDropdown === item.id}
+                  onMouseEnter={() => setHoveredNavId(item.id)}
+                  onFocus={() => setHoveredNavId(item.id)}
                   onClick={() => setOpenDropdown(v => (v === item.id ? null : item.id))}
                 >
                   {lang === "kn" ? item.labelKn : item.label}
-                  <ChevronDown size={13} aria-hidden="true" />
+                  <ChevronDown size={13} className="nav-chevron" aria-hidden="true" />
                 </button>
                 {openDropdown === item.id && (
                   <div className="nav-dropdown-menu" role="menu">
@@ -235,9 +299,14 @@ export default function SevaOneHeader({
             ) : (
               <a
                 key={item.id}
+                ref={el => {
+                  navItemRefs.current[item.id] = el;
+                }}
                 href={`#${item.id}`}
                 className={activePage === item.id ? "active-link" : ""}
                 aria-current={activePage === item.id ? "page" : undefined}
+                onMouseEnter={() => setHoveredNavId(item.id)}
+                onFocus={() => setHoveredNavId(item.id)}
                 onClick={e => {
                   e.preventDefault();
                   handleSelect(item.id);
@@ -249,10 +318,15 @@ export default function SevaOneHeader({
           )}
           <button
             type="button"
-            className="help-button"
+            ref={el => {
+              navItemRefs.current.help = el;
+            }}
+            className="help-button nav-help-btn"
+            onMouseEnter={() => setHoveredNavId("help")}
+            onFocus={() => setHoveredNavId("help")}
             onClick={() => handleSelect("faq")}
           >
-            <HelpCircle size={15} aria-hidden="true" /> Help
+            <HelpCircle size={15} className="nav-item-icon" aria-hidden="true" /> Help
           </button>
         </nav>
       </div>
