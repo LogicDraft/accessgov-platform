@@ -4,7 +4,8 @@
  */
 async function launchBrowser(options = {}) {
   if (process.env.VERCEL) {
-    const chromium = require("@sparticuz/chromium");
+    const mod = await import("@sparticuz/chromium");
+    const chromium = mod.default || mod;
     const { chromium: playwrightChromium } = require("playwright-core");
     return playwrightChromium.launch({
       ...options,
