@@ -41,7 +41,9 @@ accessgov-platform/
 │   ├── ACCESSIBILITY_REPORT.md     # Before-and-after WCAG 2.2 AA comparison report
 │   └── ASSET_INVENTORY.md          # Source documentation for all local assets
 ├── server/
-│   └── index.js                    # Express API (/api/health, /api/scan)
+│   ├── index.js                    # Express API and scan REST endpoints
+│   ├── scanner.js                  # Bounded Playwright/axe crawler and persistence
+│   └── aiExplainer.js              # Verified-rule explanations and optional AI summary
 ├── package.json
 └── vite.config.js
 ```
@@ -66,6 +68,10 @@ accessgov-platform/
    ```bash
    npm run build
    ```
+
+The scanner starts jobs with `POST /api/scans`, reports progress at `GET /api/scans/:scanId`, returns the complete report at `/report`, page-specific findings at `/pages/:pageIndex`, screenshots at `/evidence/...`, and the accessible preview at `/improved` or `/preview/:scanId`.
+
+AI summaries use only sanitized rule IDs, severity and WCAG metadata. Set `GEMINI_API_KEY` optionally to enable the remote summary enhancer; deterministic verified-rule explanations remain available when no key is configured.
 
 ---
 

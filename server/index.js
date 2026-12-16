@@ -83,6 +83,19 @@ app.get("/api/scans/:scanId/pages", (req, res) => {
   });
 });
 
+app.get("/api/scans/:scanId/pages/:pageIndex", (req, res) => {
+  const job = getScanJob(req.params.scanId);
+  if (!job || !job.report) return res.status(404).json({ error: "Scan report not ready." });
+  const pageIndex = Number(req.params.pageIndex);
+  const page = job.report.pages?.[pageIndex];
+  if (!page) return res.status(404).json({ error: "Scanned page not found." });
+  res.json({
+    scanId: req.params.scanId,
+    page,
+    issues: job.report.issues.filter(issue => issue.pageUrl === page.url)
+  });
+});
+
 app.get("/api/scans/:scanId/improved", (req, res) => {
   const job = getScanJob(req.params.scanId);
   if (!job || !job.report) return res.status(404).json({ error: "Scan report not ready." });
