@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { explainRuleSync, generateAiReportSummary } = require("./aiExplainer");
+const { buildAccessiblePreviewHtml } = require("./reconstructor");
 
 // Vercel's deployment filesystem is read-only; /tmp is writable but ephemeral.
 // Local development keeps reports under server/data/scans for easy inspection.
@@ -177,7 +178,10 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
 
         const pageIndex = pageResults.length;
         const screenshotPath = path.join(DATA_DIR, `${scanId}_page_${pageIndex}.png`);
-        await page.screenshot({ path: screenshotPath, fullPage: false });
+        const shotBuf = await page.screenshot({ path: screenshotPath, fullPage: false, type: "jpeg", quality: 65 });
+        const screenshotDataUrl = process.env.VERCEL
+          ? `data:image/jpeg;base64,${shotBuf.toString("base64")}`
+          : `/api/scans/${scanId}/evidence/${pageIndex}`;
 
         updatePhase("Inspecting website structure...");
         const extracted = await page.evaluate(() => {
@@ -310,8 +314,10 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
               const loc = page.locator(v.nodes[0].target[0]).first();
               if (await loc.isVisible({ timeout: 500 })) {
                 const clipName = `${scanId}_page_${pageIndex}_clip_${clipBudget.index}.png`;
-                await loc.screenshot({ path: path.join(DATA_DIR, clipName), timeout: 1500 });
-                elementScreenshotUrl = `/api/scans/${scanId}/evidence/${pageIndex}/${clipName}`;
+                const clipBuf = await loc.screenshot({ path: path.join(DATA_DIR, clipName), timeout: 1500, type: "jpeg", quality: 70 });
+                elementScreenshotUrl = process.env.VERCEL
+                  ? `data:image/jpeg;base64,${clipBuf.toString("base64")}`
+                  : `/api/scans/${scanId}/evidence/${pageIndex}/${clipName}`;
                 clipBudget.remaining -= 1;
                 clipBudget.index += 1;
               }
@@ -360,7 +366,7 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
           issueCount: pageIssues.filter(i => i.verification === "Automated (axe-core)").length,
           manualReviewCount: pageIssues.filter(i => i.verification !== "Automated (axe-core)").length,
           mobileOverflow,
-          screenshotUrl: `/api/scans/${scanId}/evidence/${pageIndex}`
+          screenshotUrl: screenshotDataUrl
         });
 
         state.pages = [...pageResults];
@@ -397,10 +403,21 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
     }
 
     updatePhase("Generating accessibility report...");
+    const scannedCount = pageResults.filter(p => p.status === "scanned").length;
+    if (scannedCount === 0) {
+      const firstReason = pageResults.find(p => p.reason)?.reason || "Connection timed out or refused.";
+      const isTimeout = /TIMED_OUT|TIMEOUT/i.test(firstReason);
+      state.status = "failed";
+      state.error = isTimeout
+        ? `Could not reach ${startUrl} from the server (${firstReason.split("\n")[0]}). Government portals hosted in India often block non-local/cloud datacenter IPs; run AccessGov locally (npm run dev) to scan this portal directly.`
+        : `Could not inspect ${startUrl}: ${firstReason.split("\n")[0]}`;
+      return;
+    }
+
     const websiteName = pageResults.find(p => p.status === "scanned")?.title || new URL(startUrl).hostname;
     const aiSummary = await generateAiReportSummary({
       websiteName,
-      pagesScanned: pageResults.filter(p => p.status === "scanned").length,
+      pagesScanned: scannedCount,
       allIssues
     });
 
@@ -410,7 +427,7 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
       sourceUrl: startUrl,
       scannedAt: new Date().toISOString(),
       maxPages,
-      pagesScanned: pageResults.filter(p => p.status === "scanned").length,
+      pagesScanned: scannedCount,
       totalIssues: automatedIssues.length,
       manualReviewItems: allIssues.length - automatedIssues.length,
       severityCounts,
@@ -421,6 +438,8 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
       issues: allIssues,
       note: "Automated findings are a starting point, not proof of full WCAG 2.2 AA conformance. Manual keyboard, screen-reader, and usability testing are still required."
     };
+
+    report.improvedHtml = buildAccessiblePreviewHtml(report, snapshotPages);
 
     fs.writeFileSync(path.join(DATA_DIR, `${scanId}.json`), JSON.stringify(report, null, 2));
     fs.writeFileSync(path.join(DATA_DIR, `${scanId}_snapshot.json`), JSON.stringify(snapshotPages, null, 2));

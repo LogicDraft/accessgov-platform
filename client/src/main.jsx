@@ -11,6 +11,16 @@ function ImprovedPreviewView({ scanContext, onBackToScanner, onOpenSevaOne }) {
     scanContext?.sourceUrl || ""
   );
 
+  const openStandalone = () => {
+    if (scanContext.improvedHtml) {
+      const blob = new Blob([scanContext.improvedHtml], { type: "text/html" });
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+    window.open(`/preview/${scanContext.scanId}`, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <main id="main-content" tabIndex={-1} className="softly-scanner-page">
       <section className="softly-scanner-wrap" aria-labelledby="improved-preview-h1">
@@ -26,15 +36,9 @@ function ImprovedPreviewView({ scanContext, onBackToScanner, onOpenSevaOne }) {
               </p>
             </div>
             <div className="export-actions">
-              <a
-                className="softly-improve-btn"
-                style={{ textDecoration: "none" }}
-                href={`/preview/${scanContext.scanId}`}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <button type="button" className="softly-improve-btn" onClick={openStandalone}>
                 Open Standalone Hosted Preview <ExternalLink size={15} aria-hidden="true" />
-              </a>
+              </button>
               {isSevaSite && (
                 <button type="button" className="download-button" onClick={onOpenSevaOne}>
                   Open Full Interactive Seva One Portal
@@ -50,7 +54,8 @@ function ImprovedPreviewView({ scanContext, onBackToScanner, onOpenSevaOne }) {
         <div className="softly-card" style={{ padding: 0, overflow: "hidden" }}>
           <iframe
             title={`Accessible reconstruction preview of ${scanContext.websiteName}`}
-            src={`/preview/${scanContext.scanId}`}
+            src={scanContext.improvedHtml ? undefined : `/preview/${scanContext.scanId}`}
+            srcDoc={scanContext.improvedHtml || undefined}
             style={{ width: "100%", height: "78vh", border: 0, display: "block" }}
           />
         </div>

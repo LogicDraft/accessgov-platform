@@ -63,21 +63,28 @@ export default function ScannerModule({ onViewImproved }) {
       setTypeFilter("all");
       setVerificationFilter("all");
 
-      pollRef.current = setInterval(async () => {
-        try {
-          const pRes = await fetch(`/api/scans/${data.scanId}`);
-          const pData = await pRes.json();
-          setJob(pData);
-          if (pData.status === "completed" || pData.status === "failed") {
-            clearInterval(pollRef.current);
-            if (pData.status === "failed") {
-              setError(pData.error || "The scan could not be completed.");
+      if (data.status === "failed") {
+        setError(data.error || "The scan could not be completed.");
+        return;
+      }
+
+      if (data.status === "running") {
+        pollRef.current = setInterval(async () => {
+          try {
+            const pRes = await fetch(`/api/scans/${data.scanId}`);
+            const pData = await pRes.json();
+            setJob(pData);
+            if (pData.status === "completed" || pData.status === "failed") {
+              clearInterval(pollRef.current);
+              if (pData.status === "failed") {
+                setError(pData.error || "The scan could not be completed.");
+              }
             }
+          } catch {
+            clearInterval(pollRef.current);
           }
-        } catch {
-          clearInterval(pollRef.current);
-        }
-      }, 900);
+        }, 900);
+      }
     } catch (err) {
       setError(err.message || "The scan could not be completed.");
     }
