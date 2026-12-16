@@ -26,6 +26,7 @@ export default function ScannerModule({ onViewImproved }) {
   const [pageFilter, setPageFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [verificationFilter, setVerificationFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("severity");
   const pollRef = useRef(null);
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export default function ScannerModule({ onViewImproved }) {
   const downloadMarkdown = () => {
     if (!report) return;
     const lines = [
-      `# AccessGov Accessibility Report`,
+      `# AccessGov Accessibility Audit Report`,
       `- **Website:** ${report.websiteName}`,
       `- **URL:** ${report.sourceUrl}`,
       `- **Scanned At:** ${report.scannedAt}`,
@@ -132,7 +133,6 @@ export default function ScannerModule({ onViewImproved }) {
   const filteredIssues = useMemo(() => {
     if (!report?.issues) return [];
     return [...report.issues]
-      .sort((a, b) => (IMPACT_ORDER[a.severity] ?? 9) - (IMPACT_ORDER[b.severity] ?? 9))
       .filter(i => {
         if (severityFilter !== "all" && i.severity !== severityFilter) return false;
         if (principleFilter !== "all" && i.principle !== principleFilter) return false;
@@ -140,27 +140,32 @@ export default function ScannerModule({ onViewImproved }) {
         if (typeFilter !== "all" && i.id !== typeFilter) return false;
         if (verificationFilter !== "all" && i.verification !== verificationFilter) return false;
         return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === "elements") return (b.totalNodes || 0) - (a.totalNodes || 0);
+        if (sortBy === "principle") return a.principle.localeCompare(b.principle);
+        return (IMPACT_ORDER[a.severity] ?? 9) - (IMPACT_ORDER[b.severity] ?? 9);
       });
-  }, [report, severityFilter, principleFilter, pageFilter, typeFilter, verificationFilter]);
+  }, [report, severityFilter, principleFilter, pageFilter, typeFilter, verificationFilter, sortBy]);
 
   const scannedPages = report?.pages?.filter(p => p.status === "scanned") || [];
 
   return (
-    <main id="main-content" tabIndex={-1} className="softly-scanner-page">
-      <section className="softly-scanner-wrap" aria-labelledby="scanner-heading">
-        <div className="softly-intro">
-          <span className="softly-handwritten">AI-Powered WCAG 2.2 AA Inspection</span>
-          <h1 id="scanner-heading">AccessGov Accessibility Scanner</h1>
+    <main id="main-content" tabIndex={-1} className="audit-workspace-page">
+      <section className="audit-workspace-wrap" aria-labelledby="scanner-heading">
+        <header className="audit-workspace-header">
+          <p className="premium-eyebrow">LIVE WCAG 2.2 LEVEL AA AUDIT WORKSPACE</p>
+          <h1 id="scanner-heading">Accessibility Scanner</h1>
           <p>
-            Enter any public government website URL. AccessGov launches a headless Chromium browser via Playwright,
-            renders JavaScript, crawls internal pages, and runs real <code>axe-core</code> WCAG 2.2 Level AA tests.
+            Inspect any publicly accessible website with Playwright headless Chromium and <code>axe-core</code>.
+            Every scan renders JavaScript, crawls internal pages, captures visual evidence, and maps real WCAG findings.
           </p>
-        </div>
+        </header>
 
-        <div className="softly-card softly-form-card">
+        <div className="audit-command-bar">
           <form onSubmit={startScan}>
-            <label htmlFor="scan-url">Government Website URL</label>
-            <div className="softly-input-row">
+            <label htmlFor="scan-url" className="sr-only">Government Website URL</label>
+            <div className="audit-input-group">
               <input
                 id="scan-url"
                 type="url"
@@ -172,21 +177,22 @@ export default function ScannerModule({ onViewImproved }) {
                 aria-label="Maximum pages to scan"
                 value={maxPages}
                 onChange={e => setMaxPages(Number(e.target.value))}
-                className="softly-page-select"
+                className="audit-page-select"
               >
                 <option value={1}>1 page</option>
                 <option value={3}>Up to 3 pages</option>
                 <option value={5}>Up to 5 pages</option>
                 <option value={8}>Up to 8 pages</option>
               </select>
-              <button type="submit" className="softly-primary-btn" disabled={scanning}>
+              <button type="submit" className="ag-btn-primary" disabled={scanning}>
                 {scanning ? (
                   <>
-                    <LoaderCircle className="spin" size={17} aria-hidden="true" /> Scanning…
+                    <LoaderCircle className="spin" size={16} aria-hidden="true" /> Scanning…
                   </>
                 ) : (
                   <>
-                    Scan Website <ArrowRight size={17} aria-hidden="true" />
+                    <span>Scan Website</span>
+                    <ArrowRight size={16} className="btn-arrow" aria-hidden="true" />
                   </>
                 )}
               </button>
@@ -199,7 +205,15 @@ export default function ScannerModule({ onViewImproved }) {
                 disabled={scanning}
                 onClick={() => startScan(null, "https://sevasindhu.karnataka.gov.in/")}
               >
-                Scan Seva Sindhu (sevasindhu.karnataka.gov.in)
+                sevasindhu.karnataka.gov.in
+              </button>
+              <button
+                type="button"
+                className="preset-btn"
+                disabled={scanning}
+                onClick={() => startScan(null, "https://example.com")}
+              >
+                example.com
               </button>
             </div>
           </form>
@@ -213,9 +227,9 @@ export default function ScannerModule({ onViewImproved }) {
         </div>
 
         {scanning && (
-          <div className="softly-card softly-progress-card" role="status" aria-live="polite">
+          <div className="audit-panel audit-progress-panel" role="status" aria-live="polite">
             <div className="progress-head">
-              <LoaderCircle className="spin" size={20} aria-hidden="true" />
+              <LoaderCircle className="spin" size={18} aria-hidden="true" />
               <strong>{job.phase}</strong>
             </div>
             <p className="progress-meta">
@@ -240,21 +254,24 @@ export default function ScannerModule({ onViewImproved }) {
         )}
 
         {report && (
-          <div className="softly-results" aria-live="polite">
-            <div className="softly-card softly-summary-card">
+          <div className="audit-report-stack" aria-live="polite">
+            {/* Overview & Actions Strip */}
+            <div className="audit-panel">
               <div className="results-header">
                 <div>
-                  <span className="softly-badge-sage">Scan Complete · {new Date(report.scannedAt).toLocaleString()}</span>
-                  <h2>{report.websiteName}</h2>
+                  <span className="audit-status-pill">Scan Complete · {new Date(report.scannedAt).toLocaleString()}</span>
+                  <h2 className="audit-site-title">{report.websiteName}</h2>
                   <p className="summary-url">{report.sourceUrl}</p>
                 </div>
                 <div className="export-actions">
                   <button
                     type="button"
-                    className="softly-improve-btn"
+                    className="ag-btn-primary"
                     onClick={() => onViewImproved && onViewImproved(report)}
                   >
-                    <Sparkles size={16} aria-hidden="true" /> View Improved Website
+                    <Sparkles size={15} aria-hidden="true" />
+                    <span>View Improved Website</span>
+                    <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
                   </button>
                   <button type="button" className="download-button secondary-export" onClick={downloadJson}>
                     <Download size={15} aria-hidden="true" /> JSON
@@ -265,51 +282,69 @@ export default function ScannerModule({ onViewImproved }) {
                 </div>
               </div>
 
-              <div className="softly-metrics-grid">
-                <div className="metric-box sage">
-                  <strong>{report.pagesScanned}</strong>
+              <div className="audit-kpi-strip">
+                <div className="audit-kpi">
                   <span>Pages Scanned</span>
+                  <strong>{report.pagesScanned}</strong>
                 </div>
-                <div className="metric-box lavender">
-                  <strong>{report.totalIssues}</strong>
+                <div className="audit-kpi">
                   <span>Automated Violations</span>
+                  <strong>{report.totalIssues}</strong>
                 </div>
-                <div className="metric-box coral">
-                  <strong>{report.severityCounts.critical + report.severityCounts.serious}</strong>
-                  <span>Critical &amp; Serious</span>
+                <div className="audit-kpi">
+                  <span>Manual Review</span>
+                  <strong>{report.manualReviewItems || 0}</strong>
                 </div>
-                <div className="metric-box">
-                  <strong>{report.totalPasses}</strong>
+                <div className="audit-kpi">
                   <span>Rules Passed</span>
+                  <strong>{report.totalPasses}</strong>
                 </div>
               </div>
 
-              <div className="severity-bars" aria-label="Issue severity breakdown">
-                {["critical", "serious", "moderate", "minor"].map(level => {
-                  const count = report.severityCounts[level] || 0;
-                  const pct = report.totalIssues ? Math.round((count / report.totalIssues) * 100) : 0;
-                  return (
-                    <div className="sev-bar-row" key={level}>
-                      <span className="sev-label">{level}</span>
-                      <div className="sev-track">
-                        <div className={`sev-fill ${level}`} style={{ width: `${pct}%` }} />
+              <div className="audit-breakdowns-grid">
+                <div className="breakdown-block">
+                  <h3>Severity Distribution</h3>
+                  <div className="severity-bars" aria-label="Issue severity breakdown">
+                    {["critical", "serious", "moderate", "minor"].map(level => {
+                      const count = report.severityCounts[level] || 0;
+                      const pct = report.totalIssues ? Math.round((count / report.totalIssues) * 100) : 0;
+                      return (
+                        <div className="sev-bar-row" key={level}>
+                          <span className="sev-label">{level}</span>
+                          <div className="sev-track">
+                            <div className={`sev-fill ${level}`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="sev-count">{count}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="breakdown-block">
+                  <h3>WCAG 2.2 Principles</h3>
+                  <div className="principle-grid">
+                    {["Perceivable", "Operable", "Understandable", "Robust"].map(p => (
+                      <div className="principle-row" key={p}>
+                        <span>{p}</span>
+                        <strong>{report.principleCounts?.[p] || 0}</strong>
                       </div>
-                      <span className="sev-count">{count}</span>
-                    </div>
-                  );
-                })}
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="softly-card softly-ai-card">
+            {/* AI Summary Strip */}
+            <div className="audit-panel audit-ai-panel">
               <div className="ai-head">
-                <Sparkles size={18} aria-hidden="true" />
-                <h3>AI-Powered Accessibility Summary</h3>
+                <Sparkles size={16} aria-hidden="true" />
+                <h3>AI Audit Summary &amp; Prioritisation</h3>
               </div>
               <p>{report.aiSummary.overview}</p>
               {report.aiSummary.topPriorities.length > 0 && (
                 <div className="ai-priorities">
-                  <strong>Fix First (Top Priorities):</strong>
+                  <strong>Recommended Priority Order:</strong>
                   <ul>
                     {report.aiSummary.topPriorities.map((p, idx) => (
                       <li key={idx}>{p}</li>
@@ -325,8 +360,9 @@ export default function ScannerModule({ onViewImproved }) {
               )}
             </div>
 
-            <div className="softly-card">
-              <h3>Crawled Pages &amp; Visual Evidence</h3>
+            {/* Crawled Pages & Visual Evidence */}
+            <div className="audit-panel">
+              <h3>Crawled Pages &amp; Original Website Evidence</h3>
               <div className="evidence-grid">
                 {report.pages.map((p, idx) => (
                   <article className="evidence-card" key={idx}>
@@ -348,7 +384,7 @@ export default function ScannerModule({ onViewImproved }) {
                       <small>{p.url}</small>
                       {p.status === "scanned" && (
                         <small>
-                          {p.issueCount} violation(s) · {p.manualReviewCount || 0} manual review · Mobile overflow:{" "}
+                          {p.issueCount} violation(s) · {p.manualReviewCount || 0} manual · Mobile overflow:{" "}
                           {p.mobileOverflow ? "Yes" : "No"}
                         </small>
                       )}
@@ -359,9 +395,10 @@ export default function ScannerModule({ onViewImproved }) {
               </div>
             </div>
 
-            <div className="softly-card">
+            {/* Structured Audit Table */}
+            <div className="audit-panel">
               <div className="filter-controls-row">
-                <h3>Detected Accessibility Issues ({filteredIssues.length})</h3>
+                <h3>Detected Issues ({filteredIssues.length})</h3>
                 <div className="filter-selects">
                   <select aria-label="Filter by severity" value={severityFilter} onChange={e => setSeverityFilter(e.target.value)}>
                     <option value="all">All Severities</option>
@@ -371,18 +408,16 @@ export default function ScannerModule({ onViewImproved }) {
                     <option value="minor">Minor</option>
                   </select>
                   <select aria-label="Filter by WCAG principle" value={principleFilter} onChange={e => setPrincipleFilter(e.target.value)}>
-                    <option value="all">All WCAG Principles</option>
+                    <option value="all">All Principles</option>
                     <option value="Perceivable">Perceivable</option>
                     <option value="Operable">Operable</option>
                     <option value="Understandable">Understandable</option>
                     <option value="Robust">Robust</option>
                   </select>
                   <select aria-label="Filter by page URL" value={pageFilter} onChange={e => setPageFilter(e.target.value)}>
-                    <option value="all">All Scanned Pages</option>
+                    <option value="all">All Pages</option>
                     {scannedPages.map(p => (
-                      <option key={p.url} value={p.url}>
-                        {p.title || p.url}
-                      </option>
+                      <option key={p.url} value={p.url}>{p.title || p.url}</option>
                     ))}
                   </select>
                   <select aria-label="Filter by issue type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
@@ -391,74 +426,109 @@ export default function ScannerModule({ onViewImproved }) {
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </select>
-                  <select aria-label="Filter by verification status" value={verificationFilter} onChange={e => setVerificationFilter(e.target.value)}>
+                  <select aria-label="Filter by verification" value={verificationFilter} onChange={e => setVerificationFilter(e.target.value)}>
                     <option value="all">Automated &amp; Manual</option>
-                    <option value="Automated (axe-core)">Automated Verified Only</option>
-                    <option value="Requires Manual Review">Requires Manual Review</option>
+                    <option value="Automated (axe-core)">Automated Verified</option>
+                    <option value="Requires Manual Review">Manual Review</option>
+                  </select>
+                  <select aria-label="Sort issues" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+                    <option value="severity">Sort: Severity</option>
+                    <option value="elements">Sort: Affected Elements</option>
+                    <option value="principle">Sort: WCAG Principle</option>
                   </select>
                 </div>
               </div>
 
-              <div className="issue-list">
-                {filteredIssues.length === 0 && (
+              <div className="audit-table-wrap">
+                {filteredIssues.length === 0 ? (
                   <div className="success">
                     <Check size={20} aria-hidden="true" /> No findings match the current filter.
                   </div>
+                ) : (
+                  <table className="audit-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Severity</th>
+                        <th scope="col">Issue &amp; Affected Page</th>
+                        <th scope="col">WCAG Criterion</th>
+                        <th scope="col">Verification</th>
+                        <th scope="col">Elements</th>
+                        <th scope="col">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredIssues.map((v, idx) => {
+                        const key = `${v.id}-${v.pageUrl}-${idx}`;
+                        const isOpen = !!expanded[key];
+                        return (
+                          <React.Fragment key={key}>
+                            <tr className={isOpen ? "audit-row-open" : ""}>
+                              <td>
+                                <span className={`impact ${v.severity}`}>{v.severity}</span>
+                              </td>
+                              <td>
+                                <strong className="audit-issue-title">{v.title}</strong>
+                                <div className="audit-issue-url">{v.pageUrl}</div>
+                              </td>
+                              <td>
+                                <span className="audit-principle-tag">{v.principle}</span>
+                                <div className="audit-criteria-list">{v.wcagCriteria.join(", ")}</div>
+                              </td>
+                              <td className="audit-verif-cell">{v.verification}</td>
+                              <td className="audit-num-cell">{v.totalNodes}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="audit-expand-btn"
+                                  aria-expanded={isOpen}
+                                  onClick={() => setExpanded(p => ({ ...p, [key]: !p[key] }))}
+                                >
+                                  <span>{isOpen ? "Hide" : "Inspect"}</span>
+                                  <ChevronDown size={14} className={isOpen ? "rot" : ""} aria-hidden="true" />
+                                </button>
+                              </td>
+                            </tr>
+                            {isOpen && (
+                              <tr className="audit-detail-row">
+                                <td colSpan={6}>
+                                  <div className="issue-detail audit-inspector-detail">
+                                    <p><strong>Plain-English Explanation:</strong> {v.aiExplanation.plainEnglish}</p>
+                                    <p><strong>Impact on Users with Disabilities:</strong> {v.aiExplanation.userImpact}</p>
+                                    {v.elementScreenshotUrl && (
+                                      <div className="element-evidence-box">
+                                        <h4>Affected Element Visual Evidence</h4>
+                                        <img
+                                          src={v.elementScreenshotUrl}
+                                          alt={`Visual crop of affected element for ${v.id}`}
+                                          className="element-clip-img"
+                                        />
+                                      </div>
+                                    )}
+                                    <h4>Recommended Correction</h4>
+                                    <code>{v.aiExplanation.fixExample}</code>
+                                    <h4>Affected HTML Elements</h4>
+                                    {v.nodes.slice(0, 4).map((n, i) => (
+                                      <code key={i}>
+                                        <strong>Selector:</strong> {n.target.join(", ")}
+                                        <br />
+                                        <strong>HTML:</strong> {n.html}
+                                        <br />
+                                        <small>{n.failureSummary}</small>
+                                      </code>
+                                    ))}
+                                    <a href={v.helpUrl} target="_blank" rel="noreferrer">
+                                      Deque / WCAG Guidance <ExternalLink size={13} aria-hidden="true" />
+                                    </a>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 )}
-                {filteredIssues.map((v, idx) => {
-                  const key = `${v.id}-${v.pageUrl}-${idx}`;
-                  return (
-                    <article className="issue" key={key}>
-                      <button
-                        type="button"
-                        className="issue-button"
-                        aria-expanded={!!expanded[key]}
-                        onClick={() => setExpanded(p => ({ ...p, [key]: !p[key] }))}
-                      >
-                        <span className={`impact ${v.severity}`}>{v.severity}</span>
-                        <span>
-                          <b>{v.title}</b>
-                          <small>
-                            {v.principle} · {v.wcagCriteria.join(", ")} · {v.verification} · {v.totalNodes} element(s) · {v.pageUrl}
-                          </small>
-                        </span>
-                        <ChevronDown size={16} aria-hidden="true" />
-                      </button>
-                      {expanded[key] && (
-                        <div className="issue-detail">
-                          <p><strong>Plain-English Explanation:</strong> {v.aiExplanation.plainEnglish}</p>
-                          <p><strong>Why this creates difficulty:</strong> {v.aiExplanation.userImpact}</p>
-                          <p><strong>Verification:</strong> {v.verification}</p>
-                          {v.elementScreenshotUrl && (
-                            <div className="element-evidence-box">
-                              <h4>Affected Element Visual Evidence</h4>
-                              <img
-                                src={v.elementScreenshotUrl}
-                                alt={`Visual crop of affected element for ${v.id}`}
-                                className="element-clip-img"
-                              />
-                            </div>
-                          )}
-                          <h4>Recommended Fix Example</h4>
-                          <code>{v.aiExplanation.fixExample}</code>
-                          <h4>Affected HTML Elements</h4>
-                          {v.nodes.slice(0, 4).map((n, i) => (
-                            <code key={i}>
-                              <strong>Selector:</strong> {n.target.join(", ")}
-                              <br />
-                              <strong>HTML:</strong> {n.html}
-                              <br />
-                              <small>{n.failureSummary}</small>
-                            </code>
-                          ))}
-                          <a href={v.helpUrl} target="_blank" rel="noreferrer">
-                            Deque / WCAG Guidance <ExternalLink size={13} aria-hidden="true" />
-                          </a>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
               </div>
 
               <p className="report-note">

@@ -101,7 +101,7 @@ function Breadcrumb({ title, onHome }) {
   );
 }
 
-export default function SevaOnePortal({ onScan, scanContext, externalPage, onExternalPageSync }) {
+export default function SevaOnePortal({ onScan, scanContext, externalPage, onExternalPageSync, heroSlot }) {
   const [activePage, setActivePage] = useState(externalPage || "home");
   const [lang, setLang] = useState("en");
   const [query, setQuery] = useState("");
@@ -195,6 +195,7 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
       />
 
       <main id="main-content" tabIndex={-1}>
+        {heroSlot}
         {scanContext && (
           <div className="scan-context-banner" role="status">
             <strong>Improved Accessible Preview</strong> — Generated from Scan{" "}
@@ -203,7 +204,7 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
           </div>
         )}
         {activePage === "home" && (
-          <>
+          <div id="seva-portal-root">
             <section className="identity-hero" aria-labelledby="portal-title">
               <div className="identity-side">
                 <img
@@ -226,9 +227,15 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
                   className="seva-logo"
                 />
                 <p className="gov-subtitle">Government of Karnataka</p>
-                <h1 id="portal-title">
-                  {lang === "kn" ? "ನಮ್ಮ ಸೇವೆ" : "NAMMA SEVE"} <span>(Seva One)</span>
-                </h1>
+                {heroSlot ? (
+                  <h2 id="portal-title" className="portal-hero-title">
+                    {lang === "kn" ? "ನಮ್ಮ ಸೇವೆ" : "NAMMA SEVE"} <span>(Seva One)</span>
+                  </h2>
+                ) : (
+                  <h1 id="portal-title">
+                    {lang === "kn" ? "ನಮ್ಮ ಸೇವೆ" : "NAMMA SEVE"} <span>(Seva One)</span>
+                  </h1>
+                )}
               </div>
 
               <div className="identity-side">
@@ -285,104 +292,85 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
               </div>
             </section>
 
-            <section className="stats-dashboard" aria-label="Application statistics">
+            <section className="civic-stats-band" aria-label="Application statistics">
               {PORTAL_STATS.map((stat, idx) => {
                 const StatIcon = idx === 0 ? FileText : idx === 1 ? Activity : Layers;
                 return (
-                  <article className="stat-metric-card" key={stat.label} style={{ animationDelay: `${idx * 70}ms` }}>
-                    <div className="stat-card-top">
-                      <span className="stat-icon-chip" aria-hidden="true">
-                        <StatIcon size={18} />
-                      </span>
-                      <span className="stat-live-dot">Live Portal</span>
+                  <div className="civic-stat-cell" key={stat.label}>
+                    <div className="civic-stat-label-row">
+                      <StatIcon size={15} className="civic-stat-icon" aria-hidden="true" />
+                      <span>{stat.label}</span>
                     </div>
                     <strong>
                       <CountUpStat rawValue={stat.value} />
                     </strong>
-                    <span>{stat.label}</span>
-                  </article>
+                  </div>
                 );
               })}
             </section>
 
-            <section className="portal-grid">
-              <div className="main-column">
-                <section className="content-card depts-dashboard-card reveal-section" aria-labelledby="home-depts-title">
-                  <div className="depts-header-row">
-                    <div>
-                      <p className="premium-eyebrow">PUBLIC SERVICES / 142 DEPARTMENTS</p>
-                      <h2 id="home-depts-title" className="premium-h2">Departments &amp; Services</h2>
-                      <p className="premium-desc">
-                        Explore government departments and discover the services, information and resources you need.
-                      </p>
-                    </div>
-                    <button type="button" className="view-all-pill-btn" onClick={() => navigate("departments")}>
-                      <span>View All</span>
+            <section className="portal-sections-stack">
+              {/* Asymmetric Departments & Services Discovery */}
+              <section className="depts-asymmetric-section" aria-labelledby="home-depts-title">
+                <div className="depts-intro-col">
+                  <p className="premium-eyebrow">PUBLIC SERVICES · 142 DEPARTMENTS</p>
+                  <h2 id="home-depts-title" className="editorial-h2">Departments &amp; Services</h2>
+                  <p className="premium-desc">
+                    Explore government departments and discover the services, information and resources you need.
+                  </p>
+                  <button type="button" className="view-all-pill-btn" style={{ marginTop: 16 }} onClick={() => navigate("departments")}>
+                    <span>View All 142 Departments</span>
+                    <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="depts-directory-rows">
+                  {DEPARTMENTS.slice(0, 9).map(d => {
+                    const DeptIcon = getDepartmentIcon(d.name);
+                    return (
+                      <button
+                        type="button"
+                        key={d.name}
+                        className="dept-directory-item"
+                        onClick={() => navigate("departments")}
+                      >
+                        <span className="dept-row-icon" aria-hidden="true">
+                          <DeptIcon size={16} />
+                        </span>
+                        <span className="dept-row-text">
+                          <strong>{d.name}</strong>
+                          <small>{d.category}</small>
+                        </span>
+                        <ArrowRight size={15} className="dept-card-arrow" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Editorial Announcements Timeline + About Split */}
+              <div className="editorial-split-band">
+                <section className="about-editorial-block" aria-labelledby="home-about-title">
+                  <p className="premium-eyebrow">ABOUT SEVA ONE</p>
+                  <h2 id="home-about-title" className="editorial-h2">A single window for citizen services.</h2>
+                  <p className="editorial-body">{ABOUT_CONTENT.intro[0]}</p>
+                  <div className="editorial-actions">
+                    <button type="button" className="editorial-primary-link" onClick={() => navigate("about")}>
+                      <span>Read more about Seva One</span>
+                      <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
+                    </button>
+                    <button type="button" className="editorial-secondary-link" onClick={() => navigate("faq")}>
+                      <span>Frequently Asked Questions</span>
                       <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
                     </button>
                   </div>
-
-                  <div className="department-grid premium-dept-grid">
-                    {DEPARTMENTS.slice(0, 9).map((d, idx) => {
-                      const DeptIcon = getDepartmentIcon(d.name);
-                      return (
-                        <button
-                          type="button"
-                          key={d.name}
-                          style={{ animationDelay: `${idx * 35}ms` }}
-                          className="dept-service-card"
-                          onClick={() => navigate("departments")}
-                        >
-                          <span className="dept-icon-badge" aria-hidden="true">
-                            <DeptIcon size={18} />
-                          </span>
-                          <span className="dept-card-label">{d.name}</span>
-                          <ArrowRight size={15} className="dept-card-arrow" aria-hidden="true" />
-                        </button>
-                      );
-                    })}
-                  </div>
                 </section>
 
-                <section className="content-card about-editorial-card reveal-section" aria-labelledby="home-about-title">
-                  <div className="about-editorial-grid">
-                    <div className="about-editorial-copy">
-                      <p className="premium-eyebrow">ABOUT SEVA ONE</p>
-                      <h2 id="home-about-title" className="premium-h2">A single window for citizen services.</h2>
-                      <p className="editorial-body">{ABOUT_CONTENT.intro[0]}</p>
-                      <div className="about-links editorial-actions">
-                        <button type="button" className="editorial-primary-link" onClick={() => navigate("about")}>
-                          <span>Read more about Seva One</span>
-                          <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
-                        </button>
-                        <button type="button" className="editorial-secondary-link" onClick={() => navigate("faq")}>
-                          <span>Frequently Asked Questions</span>
-                          <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <aside className="about-visual-panel" aria-label="Citizen delivery channels">
-                      <span className="visual-badge-pill">Cashless · Faceless · Paperless</span>
-                      <h3>Integrated Service Channels</h3>
-                      <ul>
-                        <li>Grama One centres</li>
-                        <li>Janasevaka door-step delivery</li>
-                        <li>Karnataka One centres</li>
-                        <li>Bangalore One centres</li>
-                      </ul>
-                    </aside>
-                  </div>
-                </section>
-              </div>
-
-              <aside className="side-column" aria-label="Portal updates">
-                <section className="content-card whats-new-card reveal-section" aria-labelledby="updates-title">
-                  <div className="whats-new-accent" aria-hidden="true" />
-                  <div className="whats-new-header">
+                <aside className="announcements-feed" aria-labelledby="updates-title">
+                  <div className="announcements-head">
                     <div>
                       <span className="latest-updates-pill">Latest updates</span>
-                      <h2 id="updates-title" className="premium-h2">What&apos;s New</h2>
+                      <h2 id="updates-title" className="editorial-h2" style={{ marginBottom: 0 }}>What&apos;s New</h2>
                     </div>
                     <div className="whats-new-controls">
                       <button
@@ -405,7 +393,8 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
                       </button>
                     </div>
                   </div>
-                  <article className="whats-new-body" aria-live="polite">
+
+                  <article className="announcement-active-item" aria-live="polite">
                     <div className="whats-new-meta">
                       <span className="notice-date-label">{ANNOUNCEMENTS[noticeIndex].date}</span>
                       <span className="notice-counter">{noticeIndex + 1} / {ANNOUNCEMENTS.length}</span>
@@ -420,10 +409,25 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
                       <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
                     </button>
                   </article>
-                </section>
-              </aside>
+
+                  <ul className="announcement-mini-list" aria-label="All recent notices">
+                    {ANNOUNCEMENTS.map((a, idx) => (
+                      <li key={a.text}>
+                        <button
+                          type="button"
+                          className={idx === noticeIndex ? "mini-notice-btn active" : "mini-notice-btn"}
+                          onClick={() => setNoticeIndex(idx)}
+                        >
+                          <span className="mini-date">{a.date}</span>
+                          <span className="mini-title">{a.text}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              </div>
             </section>
-          </>
+          </div>
         )}
 
         {activePage === "about" && (

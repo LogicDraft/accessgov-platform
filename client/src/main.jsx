@@ -8,9 +8,11 @@ import IssueRegisterView from "./components/IssueRegisterView";
 import "./styles.css";
 
 function ImprovedPreviewView({ scanContext, onBackToScanner, onOpenSevaOne }) {
+  const [viewMode, setViewMode] = useState("split");
   const isSevaSite = /sevaone\.karnataka\.gov\.in|sevasindhu\.karnataka\.gov\.in/i.test(
     scanContext?.sourceUrl || ""
   );
+  const originalScreenshot = scanContext?.pages?.find(p => p.status === "scanned" && p.screenshotUrl)?.screenshotUrl;
 
   const openStandalone = () => {
     if (scanContext.improvedHtml) {
@@ -23,42 +25,120 @@ function ImprovedPreviewView({ scanContext, onBackToScanner, onOpenSevaOne }) {
   };
 
   return (
-    <main id="main-content" tabIndex={-1} className="softly-scanner-page">
-      <section className="softly-scanner-wrap" aria-labelledby="improved-preview-h1">
-        <div className="softly-card">
+    <main id="main-content" tabIndex={-1} className="audit-workspace-page">
+      <section className="audit-workspace-wrap" aria-labelledby="improved-preview-h1">
+        <div className="audit-panel">
           <div className="results-header">
             <div>
-              <span className="softly-badge-sage">Separately Hosted Reconstruction Preview</span>
-              <h1 id="improved-preview-h1" style={{ margin: "4px 0" }}>
-                Improved Accessible Website: {scanContext.websiteName}
+              <span className="audit-status-pill">Before &amp; After Accessibility Reconstruction</span>
+              <h1 id="improved-preview-h1" className="audit-site-title" style={{ marginTop: 6 }}>
+                {scanContext.websiteName}
               </h1>
               <p className="summary-url">
                 Scan ID: <code>{scanContext.scanId}</code> · Original URL: {scanContext.sourceUrl}
               </p>
             </div>
             <div className="export-actions">
-              <button type="button" className="softly-improve-btn" onClick={openStandalone}>
-                Open Standalone Hosted Preview <ExternalLink size={15} aria-hidden="true" />
+              <button type="button" className="ag-btn-primary" onClick={openStandalone}>
+                <span>Open Standalone Preview</span>
+                <ExternalLink size={15} aria-hidden="true" />
               </button>
               {isSevaSite && (
                 <button type="button" className="download-button" onClick={onOpenSevaOne}>
-                  Open Full Interactive Seva One Portal
+                  Open Interactive Seva One Portal
                 </button>
               )}
               <button type="button" className="download-button secondary-export" onClick={onBackToScanner}>
-                Back to Scan Report
+                Back to Audit Report
               </button>
             </div>
           </div>
+
+          <div className="audit-kpi-strip">
+            <div className="audit-kpi">
+              <span>Issues Detected</span>
+              <strong>{scanContext.totalIssues}</strong>
+            </div>
+            <div className="audit-kpi">
+              <span>Manual Review Items</span>
+              <strong>{scanContext.manualReviewItems || 0}</strong>
+            </div>
+            <div className="audit-kpi">
+              <span>Pages Scanned</span>
+              <strong>{scanContext.pagesScanned}</strong>
+            </div>
+            <div className="audit-kpi">
+              <span>Target Standard</span>
+              <strong>WCAG 2.2 AA</strong>
+            </div>
+          </div>
+
+          <div className="comparison-toolbar">
+            <div className="comparison-switch" role="group" aria-label="Comparison display mode">
+              <button
+                type="button"
+                className={viewMode === "split" ? "active" : ""}
+                aria-pressed={viewMode === "split"}
+                onClick={() => setViewMode("split")}
+              >
+                Split Comparison
+              </button>
+              <button
+                type="button"
+                className={viewMode === "improved" ? "active" : ""}
+                aria-pressed={viewMode === "improved"}
+                onClick={() => setViewMode("improved")}
+              >
+                Improved Website
+              </button>
+              <button
+                type="button"
+                className={viewMode === "original" ? "active" : ""}
+                aria-pressed={viewMode === "original"}
+                onClick={() => setViewMode("original")}
+              >
+                Original Screenshot
+              </button>
+            </div>
+            <span className="comparison-note">
+              Improvements applied: skip link, unique landmarks, semantic headings, 4.5:1+ contrast, accessible form labels, and alt attributes.
+            </span>
+          </div>
         </div>
 
-        <div className="softly-card" style={{ padding: 0, overflow: "hidden" }}>
-          <iframe
-            title={`Accessible reconstruction preview of ${scanContext.websiteName}`}
-            src={scanContext.improvedHtml ? undefined : `/preview/${scanContext.scanId}`}
-            srcDoc={scanContext.improvedHtml || undefined}
-            style={{ width: "100%", height: "78vh", border: 0, display: "block" }}
-          />
+        <div className={`comparison-stage mode-${viewMode}`}>
+          {(viewMode === "split" || viewMode === "original") && (
+            <div className="audit-panel comparison-pane">
+              <div className="pane-header">
+                <strong>Original Website (Before)</strong>
+                <span>Captured Screenshot</span>
+              </div>
+              {originalScreenshot ? (
+                <img
+                  src={originalScreenshot}
+                  alt={`Original screenshot of ${scanContext.websiteName}`}
+                  className="original-full-shot"
+                />
+              ) : (
+                <p className="summary-url">No screenshot captured for this page.</p>
+              )}
+            </div>
+          )}
+
+          {(viewMode === "split" || viewMode === "improved") && (
+            <div className="audit-panel comparison-pane">
+              <div className="pane-header">
+                <strong>Reconstructed Website (After WCAG 2.2 AA Fixes)</strong>
+                <span>Live Accessible Preview</span>
+              </div>
+              <iframe
+                title={`Accessible reconstruction preview of ${scanContext.websiteName}`}
+                src={scanContext.improvedHtml ? undefined : `/preview/${scanContext.scanId}`}
+                srcDoc={scanContext.improvedHtml || undefined}
+                className="improved-preview-frame"
+              />
+            </div>
+          )}
         </div>
       </section>
     </main>
