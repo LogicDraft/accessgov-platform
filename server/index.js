@@ -4,6 +4,7 @@ const { chromium } = require("playwright");
 const axePath = require.resolve("axe-core/axe.min.js");
 const dns = require("node:dns").promises;
 const net = require("node:net");
+const { startScanJob, getScanJob, getEvidencePath } = require("./scanner");
 
 const app = express();
 app.use(cors());
@@ -38,6 +39,30 @@ async function validatePublicUrl(raw) {
 }
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+
+app.post("/api/scans", async (req, res) => {
+  try {
+    if (typeof req.body?.url !== "string") {
+      return res.status(400).json({ error: "Please provide a website URL." });
+    }
+    const job = await startScanJob(req.body.url, req.body.maxPages);
+    res.status(202).json(job);
+  } catch (err) {
+    res.status(400).json({ error: err.message || "Could not start scan." });
+  }
+});
+
+app.get("/api/scans/:scanId", (req, res) => {
+  const job = getScanJob(req.params.scanId);
+  if (!job) return res.status(404).json({ error: "Scan not found." });
+  res.json(job);
+});
+
+app.get("/api/scans/:scanId/evidence/:pageIndex", (req, res) => {
+  const filePath = getEvidencePath(req.params.scanId, req.params.pageIndex);
+  if (!filePath) return res.status(404).json({ error: "Screenshot evidence not found." });
+  res.sendFile(filePath);
+});
 
 app.post("/api/scan", async (req, res) => {
   let browser;
