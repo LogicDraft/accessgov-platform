@@ -1,6 +1,6 @@
 const express = require("express");
 const cors = require("cors");
-const { chromium } = require("playwright");
+const { launchBrowser } = require("./browser");
 const axePath = require.resolve("axe-core/axe.min.js");
 const dns = require("node:dns").promises;
 const net = require("node:net");
@@ -48,7 +48,9 @@ app.post("/api/scans", async (req, res) => {
     if (typeof req.body?.url !== "string") {
       return res.status(400).json({ error: "Please provide a website URL." });
     }
-    const job = await startScanJob(req.body.url, req.body.maxPages);
+    const job = await startScanJob(req.body.url, req.body.maxPages, {
+      awaitCompletion: Boolean(process.env.VERCEL)
+    });
     res.status(202).json(job);
   } catch (err) {
     res.status(400).json({ error: err.message || "Could not start scan." });
@@ -115,7 +117,7 @@ app.get("/api/scans/:scanId/evidence/:pageIndex/:clipName?", (req, res) => {
   res.sendFile(filePath);
 });
 
-app.get("/preview/:scanId", (req, res) => {
+function servePreview(req, res) {
   const job = getScanJob(req.params.scanId);
   if (!job || !job.report) {
     return res.status(404).send("<h1>Preview not found or scan still running.</h1>");
@@ -123,7 +125,10 @@ app.get("/preview/:scanId", (req, res) => {
   const snapshot = getScanSnapshot(req.params.scanId);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(buildAccessiblePreviewHtml(job.report, snapshot));
-});
+}
+
+app.get("/preview/:scanId", servePreview);
+app.get("/api/preview/:scanId", servePreview);
 
 const distDir = path.join(__dirname, "..", "dist");
 if (fs.existsSync(distDir)) {
@@ -135,7 +140,7 @@ app.post("/api/scan", async (req, res) => {
   try {
     if (typeof req.body?.url !== "string") return res.status(400).json({ error: "Please provide a website URL." });
     const target = await validatePublicUrl(req.body.url.trim());
-    browser = await chromium.launch({ headless: true });
+    browser = await launchBrowser({ headless: true });
     const context = await browser.newContext({
       viewport: { width: 1365, height: 900 },
       bypassCSP: true
@@ -195,5 +200,9 @@ app.post("/api/scan", async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 5050;
-app.listen(PORT, () => console.log(`AccessGov scanner API running on http://localhost:${PORT}`));
+if (require.main === module) {
+  const PORT = process.env.PORT || 5050;
+  app.listen(PORT, () => console.log(`AccessGov scanner API running on http://localhost:${PORT}`));
+}
+
+module.exports = app;

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ClipboardCheck, ExternalLink, Globe2, Landmark, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowUp, ClipboardCheck, ExternalLink, Globe2, Landmark, Menu, ShieldCheck, X } from "lucide-react";
 import SevaOnePortal from "./components/SevaOnePortal";
 import ScannerModule from "./components/ScannerModule";
 import IssueRegisterView from "./components/IssueRegisterView";
@@ -63,7 +63,14 @@ function App() {
   const [module, setModule] = useState("portal");
   const [menuOpen, setMenuOpen] = useState(false);
   const [scanContext, setScanContext] = useState(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 300);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const onKey = e => {
@@ -117,7 +124,10 @@ function App() {
               className="floating-workspace-bar"
               aria-label="AccessGov workspace modules"
             >
-              <p>ACCESSIBLE GOVERNMENT WEB</p>
+              <div className="floating-bar-header">
+                <p>ACCESSIBLE GOVERNMENT WEB</p>
+                <kbd className="esc-hint dark">Esc</kbd>
+              </div>
               <button
                 type="button"
                 className={module === "portal" ? "active" : ""}
@@ -173,6 +183,17 @@ function App() {
         )}
         {module === "register" && <IssueRegisterView />}
       </div>
+
+      {showScrollTop && (
+        <button
+          type="button"
+          className="scroll-top-btn"
+          aria-label="Scroll back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

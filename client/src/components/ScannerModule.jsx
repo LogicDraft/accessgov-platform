@@ -214,6 +214,11 @@ export default function ScannerModule({ onViewImproved }) {
             <p className="progress-meta">
               Pages scanned: {job.pagesScanned} / {job.maxPages} · Discovered: {job.pagesDiscovered}
             </p>
+            <div className="skeleton-grid" aria-hidden="true">
+              <div className="skeleton-box" />
+              <div className="skeleton-box" />
+              <div className="skeleton-box" />
+            </div>
             {job.pages?.length > 0 && (
               <ul className="progress-page-list">
                 {job.pages.map((p, idx) => (

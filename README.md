@@ -69,6 +69,26 @@ accessgov-platform/
    npm run build
    ```
 
+## Deploying to Vercel
+
+This repository includes `vercel.json` and `api/index.js`. Import the repository into Vercel with the project root set to this directory; Vercel will build the Vite frontend and route the Express API through the Node.js function. The scanner uses `@sparticuz/chromium` + `playwright-core` on Vercel and limits serverless crawls to three pages.
+
+Optional environment variable:
+
+```text
+GEMINI_API_KEY=your-server-side-key
+```
+
+The key must be added in Vercel Project Settings → Environment Variables and must not use a `VITE_` prefix. Scan reports and screenshots use `/tmp` on Vercel, so they are ephemeral across function instances; use Vercel Blob/KV or another database before treating reports as durable production records. Vercel function duration and plan limits also apply to long crawls.
+
+Deploy with the Vercel dashboard or CLI:
+
+```bash
+npx vercel login
+npx vercel
+npx vercel --prod
+```
+
 The scanner starts jobs with `POST /api/scans`, reports progress at `GET /api/scans/:scanId`, returns the complete report at `/report`, page-specific findings at `/pages/:pageIndex`, screenshots at `/evidence/...`, and the accessible preview at `/improved` or `/preview/:scanId`.
 
 AI summaries use only sanitized rule IDs, severity and WCAG metadata. Set `GEMINI_API_KEY` optionally to enable the remote summary enhancer; deterministic verified-rule explanations remain available when no key is configured.

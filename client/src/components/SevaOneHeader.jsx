@@ -111,6 +111,10 @@ export default function SevaOneHeader({
 
             {openDropdown === "a11y" && (
               <div className="a11y-dropdown-panel" role="dialog" aria-label="Accessibility Controls">
+                <div className="dropdown-header-hint">
+                  <span>Accessibility</span>
+                  <kbd className="esc-hint">Esc</kbd>
+                </div>
                 <div className="a11y-panel-row">
                   <span>Text Size ({textScale}%)</span>
                   <div className="a11y-size-btns">
@@ -210,6 +214,10 @@ export default function SevaOneHeader({
                 </button>
                 {openDropdown === item.id && (
                   <div className="nav-dropdown-menu" role="menu">
+                    <div className="dropdown-header-hint">
+                      <span>{lang === "kn" ? item.labelKn : item.label}</span>
+                      <kbd className="esc-hint">Esc</kbd>
+                    </div>
                     {item.children.map(sub => (
                       <button
                         type="button"

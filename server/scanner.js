@@ -1,4 +1,4 @@
-const { chromium } = require("playwright");
+const { launchBrowser } = require("./browser");
 const axePath = require.resolve("axe-core/axe.min.js");
 const dns = require("node:dns").promises;
 const net = require("node:net");
@@ -7,7 +7,11 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { explainRuleSync, generateAiReportSummary } = require("./aiExplainer");
 
-const DATA_DIR = path.join(__dirname, "data", "scans");
+// Vercel's deployment filesystem is read-only; /tmp is writable but ephemeral.
+// Local development keeps reports under server/data/scans for easy inspection.
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "accessgov-scans")
+  : path.join(__dirname, "data", "scans");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const scans = new Map();
@@ -116,7 +120,7 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
     let allowedOrigin = new URL(startUrl).origin;
     let robotsRules = await fetchRobotsDisallow(allowedOrigin);
 
-    browser = await chromium.launch({ headless: true });
+    browser = await launchBrowser({ headless: true });
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       bypassCSP: true
@@ -432,9 +436,12 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
   }
 }
 
-async function startScanJob(rawUrl, maxPages = 5) {
+async function startScanJob(rawUrl, maxPages = 5, { awaitCompletion = false } = {}) {
   const target = await validatePublicUrl(rawUrl.trim());
-  const limit = Math.min(Math.max(Number(maxPages) || 5, 1), 10);
+  const requestedLimit = Math.max(Number(maxPages) || 5, 1);
+  const limit = process.env.VERCEL
+    ? Math.min(requestedLimit, 3)
+    : Math.min(requestedLimit, 10);
   const scanId = crypto.randomUUID();
   scans.set(scanId, {
     scanId,
@@ -447,7 +454,8 @@ async function startScanJob(rawUrl, maxPages = 5) {
     pages: [],
     createdAt: new Date().toISOString()
   });
-  runMultiPageScan(scanId, target, limit);
+  const scanPromise = runMultiPageScan(scanId, target, limit);
+  if (awaitCompletion) await scanPromise;
   return scans.get(scanId);
 }
 
