@@ -1,0 +1,287 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Accessibility,
+  ChevronDown,
+  Eye,
+  HelpCircle,
+  Languages,
+  Link2,
+  Menu,
+  RotateCcw,
+  X
+} from "lucide-react";
+import { NAV_STRUCTURE } from "../data/sevaOneData";
+
+export default function SevaOneHeader({
+  activePage,
+  onNavigate,
+  lang,
+  setLang,
+  textScale,
+  setTextScale,
+  highContrast,
+  setHighContrast,
+  highlightLinks,
+  setHighlightLinks,
+  reduceMotion,
+  setReduceMotion
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    const handleKey = e => {
+      if (e.key === "Escape") {
+        setOpenDropdown(null);
+        setMobileOpen(false);
+      }
+    };
+    const handleClickOutside = e => {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  const handleSelect = pageId => {
+    setOpenDropdown(null);
+    setMobileOpen(false);
+    onNavigate(pageId);
+  };
+
+  return (
+    <header className="site-header-wrapper" ref={navRef}>
+      {/* Top Utility Bar above the main Nav Bar */}
+      <div className="site-utility-bar">
+        <a
+          className="official-mark"
+          href="#home"
+          onClick={e => {
+            e.preventDefault();
+            handleSelect("home");
+          }}
+        >
+          <img
+            src="/assets/logos/karnataka-logo.png"
+            alt="Emblem of the Government of Karnataka"
+            width="44"
+            height="38"
+          />
+          <span>Government of Karnataka</span>
+        </a>
+
+        <div className="header-actions">
+          <div className="lang-toggle" role="group" aria-label="Language selection">
+            <Languages size={14} aria-hidden="true" />
+            <button
+              type="button"
+              aria-pressed={lang === "en"}
+              className={lang === "en" ? "active" : ""}
+              onClick={() => setLang("en")}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              aria-pressed={lang === "kn"}
+              className={lang === "kn" ? "active" : ""}
+              onClick={() => setLang("kn")}
+            >
+              ಕನ್ನಡ
+            </button>
+          </div>
+
+          <div className="nav-dropdown">
+            <button
+              type="button"
+              className="a11y-header-btn"
+              aria-haspopup="true"
+              aria-expanded={openDropdown === "a11y"}
+              onClick={() => setOpenDropdown(v => (v === "a11y" ? null : "a11y"))}
+            >
+              <Accessibility size={15} aria-hidden="true" />
+              <span>Accessibility Controls</span>
+              <ChevronDown size={13} aria-hidden="true" />
+            </button>
+
+            {openDropdown === "a11y" && (
+              <div className="a11y-dropdown-panel" role="dialog" aria-label="Accessibility Controls">
+                <div className="a11y-panel-row">
+                  <span>Text Size ({textScale}%)</span>
+                  <div className="a11y-size-btns">
+                    <button
+                      type="button"
+                      onClick={() => setTextScale(v => Math.max(85, v - 10))}
+                    >
+                      A− <span className="sr-only">Decrease text size</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTextScale(100)}
+                      aria-label="Reset text size to 100%"
+                    >
+                      <RotateCcw size={13} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTextScale(v => Math.min(140, v + 10))}
+                    >
+                      A+ <span className="sr-only">Increase text size</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="a11y-toggle-item"
+                  aria-pressed={highContrast}
+                  onClick={() => setHighContrast(v => !v)}
+                >
+                  <Eye size={15} aria-hidden="true" />
+                  <span>High Contrast</span>
+                  <strong>{highContrast ? "On" : "Off"}</strong>
+                </button>
+
+                <button
+                  type="button"
+                  className="a11y-toggle-item"
+                  aria-pressed={highlightLinks}
+                  onClick={() => setHighlightLinks(v => !v)}
+                >
+                  <Link2 size={15} aria-hidden="true" />
+                  <span>Highlight Links</span>
+                  <strong>{highlightLinks ? "On" : "Off"}</strong>
+                </button>
+
+                <button
+                  type="button"
+                  className="a11y-toggle-item"
+                  aria-pressed={reduceMotion}
+                  onClick={() => setReduceMotion(v => !v)}
+                >
+                  <Accessibility size={15} aria-hidden="true" />
+                  <span>Reduce Motion</span>
+                  <strong>{reduceMotion ? "On" : "Off"}</strong>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="signin-nav-btn"
+            onClick={() => handleSelect("signin")}
+          >
+            Register / Sign In
+          </button>
+
+          <button
+            type="button"
+            className="menu-button"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-drawer-nav"
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            onClick={() => setMobileOpen(v => !v)}
+          >
+            {mobileOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Navigation Bar below utility bar */}
+      <div className="site-nav-row">
+        <nav className="desktop-nav" aria-label="Primary navigation">
+          {NAV_STRUCTURE.map(item =>
+            item.children ? (
+              <div className="nav-dropdown" key={item.id}>
+                <button
+                  type="button"
+                  className="nav-dropdown-btn"
+                  aria-haspopup="true"
+                  aria-expanded={openDropdown === item.id}
+                  onClick={() => setOpenDropdown(v => (v === item.id ? null : item.id))}
+                >
+                  {lang === "kn" ? item.labelKn : item.label}
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+                {openDropdown === item.id && (
+                  <div className="nav-dropdown-menu" role="menu">
+                    {item.children.map(sub => (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        key={sub.id}
+                        onClick={() => handleSelect(sub.id)}
+                      >
+                        <strong>{sub.label}</strong>
+                        <span>{sub.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={activePage === item.id ? "active-link" : ""}
+                aria-current={activePage === item.id ? "page" : undefined}
+                onClick={e => {
+                  e.preventDefault();
+                  handleSelect(item.id);
+                }}
+              >
+                {lang === "kn" ? item.labelKn : item.label}
+              </a>
+            )
+          )}
+          <button
+            type="button"
+            className="help-button"
+            onClick={() => handleSelect("faq")}
+          >
+            <HelpCircle size={15} aria-hidden="true" /> Help
+          </button>
+        </nav>
+      </div>
+
+      {mobileOpen && (
+        <nav
+          id="mobile-drawer-nav"
+          className="mobile-drawer-nav"
+          aria-label="Mobile navigation"
+        >
+          {NAV_STRUCTURE.map(item =>
+            item.children ? (
+              <div className="mobile-group" key={item.id}>
+                <span className="mobile-group-title">{lang === "kn" ? item.labelKn : item.label}</span>
+                {item.children.map(sub => (
+                  <button type="button" key={sub.id} onClick={() => handleSelect(sub.id)}>
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <button type="button" key={item.id} onClick={() => handleSelect(item.id)}>
+                {lang === "kn" ? item.labelKn : item.label}
+              </button>
+            )
+          )}
+          <button type="button" onClick={() => handleSelect("faq")}>
+            Help
+          </button>
+          <button type="button" onClick={() => handleSelect("signin")}>
+            Register / Sign In
+          </button>
+        </nav>
+      )}
+    </header>
+  );
+}

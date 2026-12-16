@@ -1,0 +1,108 @@
+const express = require("express");
+const cors = require("cors");
+const { chromium } = require("playwright");
+const axePath = require.resolve("axe-core/axe.min.js");
+const dns = require("node:dns").promises;
+const net = require("node:net");
+
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: "20kb" }));
+
+function isPrivateAddress(ip) {
+  if (net.isIPv4(ip)) {
+    const p = ip.split(".").map(Number);
+    return p[0] === 10 || p[0] === 127 || p[0] === 0 ||
+      (p[0] === 169 && p[1] === 254) ||
+      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && p[1] === 168) || p[0] >= 224;
+  }
+  if (net.isIPv6(ip)) {
+    const x = ip.toLowerCase();
+    return x === "::1" || x === "::" || x.startsWith("fc") ||
+      x.startsWith("fd") || x.startsWith("fe80:");
+  }
+  return true;
+}
+
+async function validatePublicUrl(raw) {
+  let url;
+  try { url = new URL(raw); } catch { throw new Error("Enter a valid website URL."); }
+  if (!["http:", "https:"].includes(url.protocol)) throw new Error("Only HTTP and HTTPS websites are supported.");
+  if (url.username || url.password) throw new Error("URLs containing credentials are not allowed.");
+  const records = await dns.lookup(url.hostname, { all: true });
+  if (!records.length || records.some(r => isPrivateAddress(r.address))) {
+    throw new Error("This address is not publicly accessible. Private and local network targets are blocked.");
+  }
+  return url.toString();
+}
+
+app.get("/api/health", (_req, res) => res.json({ ok: true }));
+
+app.post("/api/scan", async (req, res) => {
+  let browser;
+  try {
+    if (typeof req.body?.url !== "string") return res.status(400).json({ error: "Please provide a website URL." });
+    const target = await validatePublicUrl(req.body.url.trim());
+    browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext({
+      viewport: { width: 1365, height: 900 },
+      bypassCSP: true
+    });
+    const page = await context.newPage();
+
+    // Block requests resolving to local/private IPs as an additional SSRF safeguard.
+    await page.route("**/*", async route => {
+      try {
+        const u = new URL(route.request().url());
+        if (!["http:", "https:"].includes(u.protocol)) return route.abort();
+        const found = await dns.lookup(u.hostname, { all: true });
+        if (!found.length || found.some(r => isPrivateAddress(r.address))) return route.abort();
+        return route.continue();
+      } catch {
+        return route.abort();
+      }
+    });
+
+    const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForTimeout(1200);
+    await page.addScriptTag({ path: axePath });
+    const report = await page.evaluate(async () => {
+      const results = await window.axe.run(document, {
+        runOnly: {
+          type: "tag",
+          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+        }
+      });
+      return {
+        title: document.title || "Untitled page",
+        pageUrl: location.href,
+        violations: results.violations.map(v => ({
+          id: v.id, impact: v.impact || "moderate", help: v.help,
+          description: v.description, helpUrl: v.helpUrl,
+          tags: v.tags, nodes: v.nodes.slice(0, 30).map(n => ({
+            target: n.target, html: n.html, failureSummary: n.failureSummary
+          })),
+          totalNodes: v.nodes.length
+        })),
+        passes: results.passes.length,
+        incomplete: results.incomplete.map(x => ({ id: x.id, help: x.help, impact: x.impact })),
+        inapplicable: results.inapplicable.length
+      };
+    });
+    res.json({
+      ...report,
+      httpStatus: response?.status() ?? null,
+      scannedAt: new Date().toISOString(),
+      engine: "axe-core",
+      note: "Automated findings are a starting point, not proof of WCAG conformance. Manual keyboard, screen-reader, zoom and usability testing are still required."
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message || "The scan could not be completed." });
+  } finally {
+    if (browser) await browser.close();
+  }
+});
+
+const PORT = process.env.PORT || 5050;
+app.listen(PORT, () => console.log(`AccessGov scanner API running on http://localhost:${PORT}`));
