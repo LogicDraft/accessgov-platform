@@ -1,20 +1,76 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  Accessibility,
+  Activity,
   ArrowRight,
   Building2,
+  Bus,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
+  Droplets,
   ExternalLink,
   FileCheck2,
+  FileText,
+  HeartPulse,
   Landmark,
+  Layers,
+  MapPin,
   Phone,
   Play,
   Search,
   ShieldAlert,
-  ShieldCheck
+  ShieldCheck,
+  Sprout,
+  Store,
+  Zap
 } from "lucide-react";
+
+function getDepartmentIcon(name = "") {
+  const lower = name.toLowerCase();
+  if (lower.includes("marketing")) return Store;
+  if (lower.includes("agriculture")) return Sprout;
+  if (lower.includes("ajsk")) return MapPin;
+  if (lower.includes("animal") || lower.includes("ayush")) return HeartPulse;
+  if (lower.includes("bescom") || lower.includes("electricity")) return Zap;
+  if (lower.includes("transport") || lower.includes("ksrtc")) return Bus;
+  if (lower.includes("water")) return Droplets;
+  if (lower.includes("development authority")) return Landmark;
+  return Building2;
+}
+
+function CountUpStat({ rawValue }) {
+  const [display, setDisplay] = useState(rawValue);
+  useEffect(() => {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced) {
+      setDisplay(rawValue);
+      return;
+    }
+    const targetNum = Number(String(rawValue).replace(/,/g, ""));
+    if (!Number.isFinite(targetNum) || targetNum <= 0) return;
+    let frame;
+    const start = performance.now();
+    const duration = 650;
+    const formatLike = n => {
+      // Preserve Indian comma format when original has 7+ digits (e.g., 17,35,830)
+      if (String(rawValue).includes(",")) {
+        return Math.round(n).toLocaleString("en-IN");
+      }
+      return String(Math.round(n));
+    };
+    const tick = now => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(formatLike(targetNum * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+      else setDisplay(rawValue);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [rawValue]);
+  return <>{display}</>;
+}
 import SevaOneHeader from "./SevaOneHeader";
 import {
   ABOUT_CONTENT,
@@ -229,89 +285,139 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
               </div>
             </section>
 
-            <section className="stats" aria-label="Application statistics">
-              {PORTAL_STATS.map(stat => (
-                <div key={stat.label}>
-                  <strong>{stat.value}</strong>
-                  <span>{stat.label}</span>
-                </div>
-              ))}
+            <section className="stats-dashboard" aria-label="Application statistics">
+              {PORTAL_STATS.map((stat, idx) => {
+                const StatIcon = idx === 0 ? FileText : idx === 1 ? Activity : Layers;
+                return (
+                  <article className="stat-metric-card" key={stat.label} style={{ animationDelay: `${idx * 70}ms` }}>
+                    <div className="stat-card-top">
+                      <span className="stat-icon-chip" aria-hidden="true">
+                        <StatIcon size={18} />
+                      </span>
+                      <span className="stat-live-dot">Live Portal</span>
+                    </div>
+                    <strong>
+                      <CountUpStat rawValue={stat.value} />
+                    </strong>
+                    <span>{stat.label}</span>
+                  </article>
+                );
+              })}
             </section>
 
             <section className="portal-grid">
               <div className="main-column">
-                <section className="content-card" aria-labelledby="home-depts-title">
-                  <div className="section-title">
+                <section className="content-card depts-dashboard-card reveal-section" aria-labelledby="home-depts-title">
+                  <div className="depts-header-row">
                     <div>
-                      <p className="eyebrow">PUBLIC SERVICES (142 DEPARTMENTS)</p>
-                      <h2 id="home-depts-title">Departments &amp; Services</h2>
-                      <p>Find government services by department and discover the information you need.</p>
+                      <p className="premium-eyebrow">PUBLIC SERVICES / 142 DEPARTMENTS</p>
+                      <h2 id="home-depts-title" className="premium-h2">Departments &amp; Services</h2>
+                      <p className="premium-desc">
+                        Explore government departments and discover the services, information and resources you need.
+                      </p>
                     </div>
-                    <button type="button" className="text-link-btn" onClick={() => navigate("departments")}>
-                      View all <ArrowRight size={14} aria-hidden="true" />
+                    <button type="button" className="view-all-pill-btn" onClick={() => navigate("departments")}>
+                      <span>View All</span>
+                      <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="department-grid">
-                    {DEPARTMENTS.slice(0, 9).map(d => (
-                      <button
-                        type="button"
-                        key={d.name}
-                        className="dept-card-btn"
-                        onClick={() => navigate("departments")}
-                      >
-                        <Building2 size={18} aria-hidden="true" />
-                        <span>{d.name}</span>
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </button>
-                    ))}
+
+                  <div className="department-grid premium-dept-grid">
+                    {DEPARTMENTS.slice(0, 9).map((d, idx) => {
+                      const DeptIcon = getDepartmentIcon(d.name);
+                      return (
+                        <button
+                          type="button"
+                          key={d.name}
+                          style={{ animationDelay: `${idx * 35}ms` }}
+                          className="dept-service-card"
+                          onClick={() => navigate("departments")}
+                        >
+                          <span className="dept-icon-badge" aria-hidden="true">
+                            <DeptIcon size={18} />
+                          </span>
+                          <span className="dept-card-label">{d.name}</span>
+                          <ArrowRight size={15} className="dept-card-arrow" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
                   </div>
                 </section>
 
-                <section className="content-card about-card" aria-labelledby="home-about-title">
-                  <p className="eyebrow">ABOUT SEVA ONE</p>
-                  <h2 id="home-about-title">A single window for citizen services</h2>
-                  <p>{ABOUT_CONTENT.intro[0]}</p>
-                  <div className="about-links">
-                    <button type="button" className="text-link-btn" onClick={() => navigate("about")}>
-                      Read more about Seva One <ArrowRight size={15} aria-hidden="true" />
-                    </button>
-                    <button type="button" className="text-link-btn" onClick={() => navigate("faq")}>
-                      Frequently Asked Questions <ArrowRight size={15} aria-hidden="true" />
-                    </button>
+                <section className="content-card about-editorial-card reveal-section" aria-labelledby="home-about-title">
+                  <div className="about-editorial-grid">
+                    <div className="about-editorial-copy">
+                      <p className="premium-eyebrow">ABOUT SEVA ONE</p>
+                      <h2 id="home-about-title" className="premium-h2">A single window for citizen services.</h2>
+                      <p className="editorial-body">{ABOUT_CONTENT.intro[0]}</p>
+                      <div className="about-links editorial-actions">
+                        <button type="button" className="editorial-primary-link" onClick={() => navigate("about")}>
+                          <span>Read more about Seva One</span>
+                          <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
+                        </button>
+                        <button type="button" className="editorial-secondary-link" onClick={() => navigate("faq")}>
+                          <span>Frequently Asked Questions</span>
+                          <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <aside className="about-visual-panel" aria-label="Citizen delivery channels">
+                      <span className="visual-badge-pill">Cashless · Faceless · Paperless</span>
+                      <h3>Integrated Service Channels</h3>
+                      <ul>
+                        <li>Grama One centres</li>
+                        <li>Janasevaka door-step delivery</li>
+                        <li>Karnataka One centres</li>
+                        <li>Bangalore One centres</li>
+                      </ul>
+                    </aside>
                   </div>
                 </section>
               </div>
 
               <aside className="side-column" aria-label="Portal updates">
-                <section className="content-card updates" aria-labelledby="updates-title">
-                  <div className="section-title">
-                    <h2 id="updates-title">What&apos;s New</h2>
-                    <div className="update-controls">
+                <section className="content-card whats-new-card reveal-section" aria-labelledby="updates-title">
+                  <div className="whats-new-accent" aria-hidden="true" />
+                  <div className="whats-new-header">
+                    <div>
+                      <span className="latest-updates-pill">Latest updates</span>
+                      <h2 id="updates-title" className="premium-h2">What&apos;s New</h2>
+                    </div>
+                    <div className="whats-new-controls">
                       <button
                         type="button"
+                        className="carousel-nav-btn"
                         aria-label="Previous announcement"
+                        disabled={ANNOUNCEMENTS.length <= 1}
                         onClick={() => setNoticeIndex(i => (i + ANNOUNCEMENTS.length - 1) % ANNOUNCEMENTS.length)}
                       >
-                        ‹
+                        <ChevronLeft size={16} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
+                        className="carousel-nav-btn"
                         aria-label="Next announcement"
+                        disabled={ANNOUNCEMENTS.length <= 1}
                         onClick={() => setNoticeIndex(i => (i + 1) % ANNOUNCEMENTS.length)}
                       >
-                        ›
+                        <ChevronRight size={16} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
-                  <article className="notice" aria-live="polite">
-                    <span className="notice-date">{ANNOUNCEMENTS[noticeIndex].date}</span>
-                    <p>{ANNOUNCEMENTS[noticeIndex].text}</p>
+                  <article className="whats-new-body" aria-live="polite">
+                    <div className="whats-new-meta">
+                      <span className="notice-date-label">{ANNOUNCEMENTS[noticeIndex].date}</span>
+                      <span className="notice-counter">{noticeIndex + 1} / {ANNOUNCEMENTS.length}</span>
+                    </div>
+                    <h3 className="notice-headline">{ANNOUNCEMENTS[noticeIndex].text}</h3>
                     <button
                       type="button"
-                      className="text-link-btn"
+                      className="whats-new-action-link"
                       onClick={() => navigate(ANNOUNCEMENTS[noticeIndex].targetPage)}
                     >
-                      {ANNOUNCEMENTS[noticeIndex].actionLabel} <ArrowRight size={14} aria-hidden="true" />
+                      <span>{ANNOUNCEMENTS[noticeIndex].actionLabel}</span>
+                      <ArrowRight size={15} className="btn-arrow" aria-hidden="true" />
                     </button>
                   </article>
                 </section>
@@ -687,22 +793,24 @@ export default function SevaOnePortal({ onScan, scanContext, externalPage, onExt
         )}
       </main>
 
-      <footer className="site-footer">
-        <div className="footer-top">
-          <div>
+      <footer className="site-footer premium-footer">
+        <div className="footer-inner">
+          <div className="footer-brand-col">
             <strong>© 2026 Directorate of EDCS | Praja seva Department | Government of Karnataka</strong>
-            <p>Last Updated: 16 December 2026, 02:59 PM · Website Visitors: 12,45,283</p>
+            <p className="footer-meta-line">
+              Last Updated: 16 December 2026, 02:59 PM · Website Visitors: 12,45,283
+            </p>
+            <small className="disclaimer-pill">
+              AccessGov WCAG 2.2 AA Reconstruction · Academic/Accessibility Prototype · Not an official Government of Karnataka website
+            </small>
           </div>
-          <div className="footer-links">
+          <nav className="footer-links-col" aria-label="Footer navigation">
             <button type="button" onClick={() => navigate("faq")}>User Manual</button>
             <button type="button" onClick={() => navigate("promotions")}>Video Manual</button>
             <button type="button" onClick={() => navigate("privacy-policy")}>Website Policy</button>
             <button type="button" onClick={() => navigate("feedback")}>Feedback</button>
-          </div>
+          </nav>
         </div>
-        <small className="disclaimer-note">
-          AccessGov WCAG 2.2 AA Reconstruction · Academic/Accessibility Prototype · Not an official Government of Karnataka website
-        </small>
       </footer>
     </div>
   );

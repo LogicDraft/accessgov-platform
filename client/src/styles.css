@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Outfit:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Reenie+Beanie&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Reenie+Beanie&display=swap');
 
 :root {
   font-family: Poppins, "Poppins Fallback", Arial, sans-serif;
@@ -2906,6 +2906,667 @@ button:active:not(:disabled) {
   .site-nav-row .nav-dropdown-btn,
   .site-nav-row .nav-help-btn,
   .site-nav-row .nav-dropdown-btn .nav-chevron {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* =========================================================
+   PREMIUM GOVERNMENT DIGITAL SERVICES PORTAL REDESIGN
+   ========================================================= */
+
+@keyframes sectionRevealUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.portal {
+  background:
+    radial-gradient(circle at 14% 16%, rgba(239, 245, 255, 0.9), transparent 42%),
+    radial-gradient(circle at 86% 24%, rgba(240, 240, 255, 0.85), transparent 44%),
+    #F8FAFC;
+  color: #172554;
+  font-family: Outfit, Inter, sans-serif;
+}
+
+.reveal-section {
+  animation: sectionRevealUp 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 1. Statistics Dashboard Strip */
+.stats-dashboard {
+  max-width: 1180px;
+  margin: 18px auto 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.stat-metric-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 10px rgba(20, 45, 104, 0.04);
+  display: grid;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  animation: sectionRevealUp 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms ease,
+    border-color 280ms ease;
+}
+
+.stat-metric-card::after {
+  content: "";
+  position: absolute;
+  right: -24px;
+  bottom: -24px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #EFF5FF, transparent 70%);
+  pointer-events: none;
+}
+
+.stat-metric-card:hover {
+  transform: translateY(-3px);
+  border-color: #bfdbfe;
+  box-shadow: 0 12px 26px rgba(35, 71, 165, 0.08);
+}
+
+.stat-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-icon-chip {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #EFF5FF;
+  color: #2347A5;
+  display: grid;
+  place-items: center;
+}
+
+.stat-live-dot {
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #166534;
+  background: #dcfce7;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.stat-metric-card strong {
+  font-family: Outfit, sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #142D68;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  margin-top: 4px;
+}
+
+.stat-metric-card > span {
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  color: #64748B;
+}
+
+/* Shared Premium Typography inside Cards */
+.premium-eyebrow {
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.9px;
+  color: #2347A5;
+  margin: 0 0 6px;
+}
+
+.premium-h2 {
+  font-family: Outfit, sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  color: #142D68;
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+}
+
+.premium-desc {
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #64748B;
+  margin: 0;
+  max-width: 56ch;
+}
+
+/* 2. Departments & Services Discovery Dashboard */
+.depts-dashboard-card {
+  border-radius: 20px;
+  border: 1px solid #E2E8F0;
+  padding: 26px;
+  box-shadow: 0 4px 20px rgba(20, 45, 104, 0.04);
+}
+
+.depts-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.view-all-pill-btn {
+  border: 1px solid #cbd5e1;
+  background: #EFF5FF;
+  color: #142D68;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-family: Outfit, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: background-color 250ms ease, border-color 250ms ease, transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.view-all-pill-btn .btn-arrow,
+.whats-new-action-link .btn-arrow,
+.editorial-primary-link .btn-arrow,
+.editorial-secondary-link .btn-arrow {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.view-all-pill-btn:hover,
+.view-all-pill-btn:focus-visible {
+  background: #2347A5;
+  border-color: #2347A5;
+  color: #FFFFFF;
+}
+
+.view-all-pill-btn:hover .btn-arrow,
+.whats-new-action-link:hover .btn-arrow,
+.editorial-primary-link:hover .btn-arrow,
+.editorial-secondary-link:hover .btn-arrow {
+  transform: translateX(4px);
+}
+
+.premium-dept-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.dept-service-card {
+  min-height: 92px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 15px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  color: #172554;
+  animation: sectionRevealUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease,
+    background 280ms ease,
+    box-shadow 280ms ease;
+}
+
+.dept-icon-badge {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  background: #EFF5FF;
+  color: #2347A5;
+  display: grid;
+  place-items: center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 280ms ease;
+}
+
+.dept-card-label {
+  flex: 1;
+  font-family: Outfit, Inter, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #172554;
+}
+
+.dept-card-arrow {
+  color: #64748B;
+  flex-shrink: 0;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), color 250ms ease;
+}
+
+.dept-service-card:hover,
+.dept-service-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: #93c5fd;
+  background: linear-gradient(135deg, #FFFFFF 0%, #EFF5FF 100%);
+  box-shadow: 0 12px 26px rgba(35, 71, 165, 0.09);
+}
+
+.dept-service-card:hover .dept-icon-badge,
+.dept-service-card:focus-visible .dept-icon-badge {
+  transform: scale(1.06);
+  background: #dbeafe;
+}
+
+.dept-service-card:hover .dept-card-arrow,
+.dept-service-card:focus-visible .dept-card-arrow {
+  transform: translateX(4px);
+  color: #2347A5;
+}
+
+/* 3. What's New Announcement Widget */
+.whats-new-card {
+  border-radius: 20px;
+  border: 1px solid #E2E8F0;
+  padding: 22px 22px 24px;
+  box-shadow: 0 4px 20px rgba(20, 45, 104, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.whats-new-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #2347A5 0%, #60a5fa 60%, #FFB7B2 100%);
+}
+
+.whats-new-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.latest-updates-pill {
+  display: inline-block;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2347A5;
+  background: #EFF5FF;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.whats-new-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.carousel-nav-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dbeafe;
+  background: #EFF5FF;
+  color: #142D68;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  transition: background-color 220ms ease, transform 220ms ease, color 220ms ease;
+}
+
+.carousel-nav-btn:hover:not(:disabled) {
+  background: #2347A5;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.carousel-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.whats-new-body {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #E2E8F0;
+  display: grid;
+  gap: 10px;
+}
+
+.whats-new-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notice-date-label {
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.notice-counter {
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+  font-variant-numeric: tabular-nums;
+}
+
+.notice-headline {
+  font-family: Outfit, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #172554;
+  margin: 0;
+  min-height: 54px;
+}
+
+.whats-new-action-link {
+  width: fit-content;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  color: #2347A5;
+  font-family: Outfit, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 4. About Seva One Editorial Panel */
+.about-editorial-card {
+  border-radius: 20px;
+  border: 1px solid #E2E8F0;
+  padding: 28px;
+  background:
+    radial-gradient(circle at 92% 15%, rgba(239, 245, 255, 0.85), transparent 45%),
+    #FFFFFF;
+  box-shadow: 0 4px 20px rgba(20, 45, 104, 0.04);
+}
+
+.about-editorial-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.85fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.editorial-body {
+  font-family: Inter, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: #475569;
+  max-width: 62ch;
+  margin: 12px 0 0;
+}
+
+.editorial-actions {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.editorial-primary-link,
+.editorial-secondary-link {
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-family: Outfit, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), background-color 250ms ease, border-color 250ms ease;
+}
+
+.editorial-primary-link {
+  border: 0;
+  background: #2347A5;
+  color: #FFFFFF;
+}
+
+.editorial-primary-link:hover {
+  background: #142D68;
+  transform: translateY(-2px);
+}
+
+.editorial-secondary-link {
+  border: 1px solid #cbd5e1;
+  background: #FFFFFF;
+  color: #142D68;
+}
+
+.editorial-secondary-link:hover {
+  background: #EFF5FF;
+  border-color: #93c5fd;
+  transform: translateY(-2px);
+}
+
+.about-visual-panel {
+  background: linear-gradient(155deg, #EFF5FF 0%, #F0F0FF 100%);
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.visual-badge-pill {
+  width: fit-content;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #142D68;
+  background: #FFFFFF;
+  border: 1px solid #dbeafe;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.about-visual-panel h3 {
+  font-family: Outfit, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #142D68;
+  margin: 2px 0 0;
+}
+
+.about-visual-panel ul {
+  margin: 0;
+  padding-left: 18px;
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #334155;
+}
+
+/* 5. Sophisticated Minimal Footer */
+.premium-footer {
+  max-width: 1180px;
+  margin: 34px auto 0;
+  padding: 28px 24px 36px;
+  border-top: 1px solid #E2E8F0;
+  background: linear-gradient(180deg, rgba(239, 245, 255, 0.45) 0%, rgba(248, 250, 252, 0.9) 100%);
+  border-radius: 20px 20px 0 0;
+}
+
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.footer-brand-col {
+  display: grid;
+  gap: 6px;
+}
+
+.footer-brand-col strong {
+  font-family: Outfit, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #142D68;
+}
+
+.footer-meta-line {
+  font-family: Inter, sans-serif;
+  font-size: 12.5px;
+  color: #64748B;
+  margin: 0;
+}
+
+.disclaimer-pill {
+  width: fit-content;
+  margin-top: 4px;
+  font-family: Inter, sans-serif;
+  font-size: 11.5px;
+  color: #475569;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.footer-links-col {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.footer-links-col button {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: #172554;
+  font-family: Outfit, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 4px 0;
+}
+
+.footer-links-col button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #2347A5;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.footer-links-col button:hover::after,
+.footer-links-col button:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* High Contrast Compatibility */
+.high-contrast .stat-metric-card,
+.high-contrast .depts-dashboard-card,
+.high-contrast .dept-service-card,
+.high-contrast .whats-new-card,
+.high-contrast .about-editorial-card,
+.high-contrast .about-visual-panel,
+.high-contrast .premium-footer,
+.high-contrast .disclaimer-pill {
+  background: #0a0a0a !important;
+  color: #ffffff !important;
+  border-color: #ffeb3b !important;
+}
+
+.high-contrast .stat-metric-card strong,
+.high-contrast .premium-h2,
+.high-contrast .dept-card-label,
+.high-contrast .notice-headline,
+.high-contrast .footer-links-col button {
+  color: #ffeb3b !important;
+}
+
+/* Responsive Breakpoints: 1024px, 768px, 390px, 360px */
+@media (max-width: 1180px) {
+  .stats-dashboard,
+  .premium-footer {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .premium-dept-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .about-editorial-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-dashboard {
+    grid-template-columns: 1fr;
+  }
+  .depts-dashboard-card,
+  .about-editorial-card,
+  .whats-new-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .premium-dept-grid {
+    grid-template-columns: 1fr;
+  }
+  .dept-service-card {
+    min-height: 72px;
+  }
+  .footer-links-col {
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-section,
+  .stat-metric-card,
+  .dept-service-card,
+  .dept-icon-badge,
+  .dept-card-arrow,
+  .view-all-pill-btn,
+  .carousel-nav-btn,
+  .footer-links-col button::after {
+    animation: none !important;
     transition: none !important;
     transform: none !important;
   }
