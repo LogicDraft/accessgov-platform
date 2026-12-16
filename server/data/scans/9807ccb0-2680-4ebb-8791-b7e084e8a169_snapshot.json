@@ -1,0 +1,347 @@
+[
+  {
+    "url": "https://sevaone.karnataka.gov.in/",
+    "title": "Seva One | Government of Karnataka Citizen Services",
+    "lang": "en",
+    "navLinks": [
+      {
+        "text": "Home",
+        "href": "https://sevaone.karnataka.gov.in/"
+      },
+      {
+        "text": "About Seva One",
+        "href": "https://sevaone.karnataka.gov.in/about"
+      },
+      {
+        "text": "Departments & Services",
+        "href": "https://sevaone.karnataka.gov.in/departments"
+      },
+      {
+        "text": "FAQ",
+        "href": "https://sevaone.karnataka.gov.in/faq"
+      },
+      {
+        "text": "Feedback",
+        "href": "https://sevaone.karnataka.gov.in/feedback"
+      },
+      {
+        "text": "Website Policy",
+        "href": "https://sevaone.karnataka.gov.in/privacy-policy"
+      },
+      {
+        "text": "Register / Sign In",
+        "href": "https://sevaone.karnataka.gov.in/services/"
+      },
+      {
+        "text": "Promotional Campaigns",
+        "href": "https://sevaone.karnataka.gov.in/promotions"
+      },
+      {
+        "text": "Home",
+        "href": "https://sevaone.karnataka.gov.in/"
+      },
+      {
+        "text": "About Seva One",
+        "href": "https://sevaone.karnataka.gov.in/about"
+      },
+      {
+        "text": "Departments & Services",
+        "href": "https://sevaone.karnataka.gov.in/departments"
+      },
+      {
+        "text": "FAQ",
+        "href": "https://sevaone.karnataka.gov.in/faq"
+      }
+    ],
+    "images": [
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/karnataka-logo.png",
+        "alt": "Emblem of the Government of Karnataka"
+      },
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/karnataka-logo.png",
+        "alt": "Emblem of the Government of Karnataka"
+      },
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/logo-148.webp",
+        "alt": "Seva One official logo"
+      },
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/cm-108.webp",
+        "alt": "Portrait of Shri. D.K. Shivakumar, Hon'ble Chief Minister of Karnataka"
+      },
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/dcm-108.webp",
+        "alt": "Portrait of Dr. G. Parameshwara, Hon'ble Deputy Chief Minister of Karnataka"
+      }
+    ],
+    "headings": [
+      {
+        "tag": "H1",
+        "text": "NAMMA SEVE (Seva One)"
+      },
+      {
+        "tag": "H2",
+        "text": "Shri. D.K. Shivakumar"
+      },
+      {
+        "tag": "H2",
+        "text": "Dr. G. Parameshwara"
+      },
+      {
+        "tag": "H2",
+        "text": "How can we help you today?"
+      },
+      {
+        "tag": "H2",
+        "text": "What's New"
+      }
+    ],
+    "paragraphs": [
+      "Hon'ble Chief Minister, Government of Karnataka",
+      "Hon'ble Deputy Chief Minister, Government of Karnataka",
+      "Applications Received Today"
+    ],
+    "buttons": [
+      "Other Services",
+      "Contact Us",
+      "Check Application Status",
+      "English",
+      "ಕನ್ನಡ",
+      "Help",
+      "English",
+      "ಕನ್ನಡ",
+      "Other Services",
+      "Contact Us",
+      "Check Application Status",
+      "AI Search"
+    ],
+    "forms": [
+      {
+        "type": "text",
+        "placeholder": "Search for services, certificates, departments...",
+        "label": "Search for services, certificates, departments..."
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "User Manual",
+        "href": "https://sevaone.karnataka.gov.in/user-manual"
+      },
+      {
+        "text": "Video Manual",
+        "href": "https://sevaone.karnataka.gov.in/video-manual"
+      }
+    ]
+  },
+  {
+    "url": "https://sevaone.karnataka.gov.in/about",
+    "title": "About Seva One | Government of Karnataka",
+    "lang": "en",
+    "navLinks": [
+      {
+        "text": "Home",
+        "href": "https://sevaone.karnataka.gov.in/"
+      },
+      {
+        "text": "About Seva One",
+        "href": "https://sevaone.karnataka.gov.in/about"
+      },
+      {
+        "text": "Departments & Services",
+        "href": "https://sevaone.karnataka.gov.in/departments"
+      },
+      {
+        "text": "FAQ",
+        "href": "https://sevaone.karnataka.gov.in/faq"
+      },
+      {
+        "text": "Feedback",
+        "href": "https://sevaone.karnataka.gov.in/feedback"
+      },
+      {
+        "text": "Website Policy",
+        "href": "https://sevaone.karnataka.gov.in/privacy-policy"
+      },
+      {
+        "text": "Register / Sign In",
+        "href": "https://sevaone.karnataka.gov.in/services/"
+      },
+      {
+        "text": "Promotional Campaigns",
+        "href": "https://sevaone.karnataka.gov.in/promotions"
+      },
+      {
+        "text": "Home",
+        "href": "https://sevaone.karnataka.gov.in/"
+      },
+      {
+        "text": "About Seva One",
+        "href": "https://sevaone.karnataka.gov.in/about"
+      },
+      {
+        "text": "Departments & Services",
+        "href": "https://sevaone.karnataka.gov.in/departments"
+      },
+      {
+        "text": "FAQ",
+        "href": "https://sevaone.karnataka.gov.in/faq"
+      }
+    ],
+    "images": [
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/karnataka-logo.png",
+        "alt": "Emblem of the Government of Karnataka"
+      },
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/karnataka-logo.png",
+        "alt": "Emblem of the Government of Karnataka"
+      }
+    ],
+    "headings": [
+      {
+        "tag": "H1",
+        "text": "About Seva One"
+      },
+      {
+        "tag": "H2",
+        "text": "Objectives"
+      },
+      {
+        "tag": "H2",
+        "text": "Service delivery channels"
+      }
+    ],
+    "paragraphs": [
+      "Seva One is an initiative of Govt of Karnataka to deliver the Government services at the doorsteps of the citizens. Seva One will be integrated with various service delivery channels of Govt of Karnataka, citizen service centers such as Grama One, Janasevaka, Karnataka One, Bangalore One and aims to bring to all departmental services on one platform. The objective is to provide Government services in a cashless, faceless and paperless manner. It is step towards provision of accessible, cost-effective, accountable and transparent government services to citizens.",
+      "Seva One provides a hassle free service delivery through reduced turnaround time, minimized visits to avail services and reduced opportunity cost. Seva One also aids the department in simplifying the processes of the department by removing cumbersome, time consuming and non-value add steps, thereby enhancing the citizen service delivery mechanism."
+    ],
+    "buttons": [
+      "Other Services",
+      "Contact Us",
+      "Check Application Status",
+      "English",
+      "ಕನ್ನಡ",
+      "Help",
+      "English",
+      "ಕನ್ನಡ",
+      "Other Services",
+      "Contact Us",
+      "Check Application Status"
+    ],
+    "forms": [],
+    "footerLinks": [
+      {
+        "text": "User Manual",
+        "href": "https://sevaone.karnataka.gov.in/user-manual"
+      },
+      {
+        "text": "Video Manual",
+        "href": "https://sevaone.karnataka.gov.in/video-manual"
+      }
+    ]
+  },
+  {
+    "url": "https://sevaone.karnataka.gov.in/departments",
+    "title": "Departments & Services | Seva One",
+    "lang": "en",
+    "navLinks": [
+      {
+        "text": "Home",
+        "href": "https://sevaone.karnataka.gov.in/"
+      },
+      {
+        "text": "About Seva One",
+        "href": "https://sevaone.karnataka.gov.in/about"
+      },
+      {
+        "text": "Departments & Services",
+        "href": "https://sevaone.karnataka.gov.in/departments"
+      },
+      {
+        "text": "FAQ",
+        "href": "https://sevaone.karnataka.gov.in/faq"
+      },
+      {
+        "text": "Feedback",
+        "href": "https://sevaone.karnataka.gov.in/feedback"
+      },
+      {
+        "text": "Website Policy",
+        "href": "https://sevaone.karnataka.gov.in/privacy-policy"
+      },
+      {
+        "text": "Register / Sign In",
+        "href": "https://sevaone.karnataka.gov.in/services/"
+      },
+      {
+        "text": "Promotional Campaigns",
+        "href": "https://sevaone.karnataka.gov.in/promotions"
+      },
+      {
+        "text": "Home",
+        "href": "https://sevaone.karnataka.gov.in/"
+      },
+      {
+        "text": "About Seva One",
+        "href": "https://sevaone.karnataka.gov.in/about"
+      },
+      {
+        "text": "Departments & Services",
+        "href": "https://sevaone.karnataka.gov.in/departments"
+      },
+      {
+        "text": "FAQ",
+        "href": "https://sevaone.karnataka.gov.in/faq"
+      }
+    ],
+    "images": [
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/karnataka-logo.png",
+        "alt": "Emblem of the Government of Karnataka"
+      },
+      {
+        "src": "https://sevaone.karnataka.gov.in/images/karnataka-logo.png",
+        "alt": "Emblem of the Government of Karnataka"
+      }
+    ],
+    "headings": [
+      {
+        "tag": "H1",
+        "text": "Departments & Services"
+      }
+    ],
+    "paragraphs": [],
+    "buttons": [
+      "Other Services",
+      "Contact Us",
+      "Check Application Status",
+      "English",
+      "ಕನ್ನಡ",
+      "Help",
+      "English",
+      "ಕನ್ನಡ",
+      "Other Services",
+      "Contact Us",
+      "Check Application Status",
+      "Agriculture Department - (Agriculture Department)"
+    ],
+    "forms": [
+      {
+        "type": "search",
+        "placeholder": "Search Service",
+        "label": "Search Service"
+      }
+    ],
+    "footerLinks": [
+      {
+        "text": "User Manual",
+        "href": "https://sevaone.karnataka.gov.in/user-manual"
+      },
+      {
+        "text": "Video Manual",
+        "href": "https://sevaone.karnataka.gov.in/video-manual"
+      }
+    ]
+  }
+]
