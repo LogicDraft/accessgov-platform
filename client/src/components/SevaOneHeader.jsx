@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Accessibility,
   ChevronDown,
   Eye,
   HelpCircle,
@@ -106,7 +105,6 @@ export default function SevaOneHeader({
               aria-expanded={openDropdown === "a11y"}
               onClick={() => setOpenDropdown(v => (v === "a11y" ? null : "a11y"))}
             >
-              <Accessibility size={15} aria-hidden="true" />
               <span>Accessibility Controls</span>
               <ChevronDown size={13} aria-hidden="true" />
             </button>
@@ -166,7 +164,6 @@ export default function SevaOneHeader({
                   aria-pressed={reduceMotion}
                   onClick={() => setReduceMotion(v => !v)}
                 >
-                  <Accessibility size={15} aria-hidden="true" />
                   <span>Reduce Motion</span>
                   <strong>{reduceMotion ? "On" : "Off"}</strong>
                 </button>

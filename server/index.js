@@ -4,7 +4,10 @@ const { chromium } = require("playwright");
 const axePath = require.resolve("axe-core/axe.min.js");
 const dns = require("node:dns").promises;
 const net = require("node:net");
-const { startScanJob, getScanJob, getEvidencePath } = require("./scanner");
+const { startScanJob, getScanJob, getScanSnapshot, getEvidencePath } = require("./scanner");
+const { buildAccessiblePreviewHtml } = require("./reconstructor");
+const path = require("node:path");
+const fs = require("node:fs");
 
 const app = express();
 app.use(cors());
@@ -58,11 +61,61 @@ app.get("/api/scans/:scanId", (req, res) => {
   res.json(job);
 });
 
-app.get("/api/scans/:scanId/evidence/:pageIndex", (req, res) => {
-  const filePath = getEvidencePath(req.params.scanId, req.params.pageIndex);
+app.get("/api/scans/:scanId/report", (req, res) => {
+  const job = getScanJob(req.params.scanId);
+  if (!job || !job.report) return res.status(404).json({ error: "Scan report not ready." });
+  res.json(job.report);
+});
+
+app.get("/api/scans/:scanId/pages", (req, res) => {
+  const job = getScanJob(req.params.scanId);
+  if (!job || !job.report) return res.status(404).json({ error: "Scan report not ready." });
+  res.json({
+    scanId: req.params.scanId,
+    pages: job.report.pages,
+    issuesByPage: job.report.pages
+      .filter(p => p.status === "scanned")
+      .map(p => ({
+        url: p.url,
+        title: p.title,
+        issues: job.report.issues.filter(i => i.pageUrl === p.url)
+      }))
+  });
+});
+
+app.get("/api/scans/:scanId/improved", (req, res) => {
+  const job = getScanJob(req.params.scanId);
+  if (!job || !job.report) return res.status(404).json({ error: "Scan report not ready." });
+  const snapshot = getScanSnapshot(req.params.scanId);
+  res.json({
+    scanId: req.params.scanId,
+    sourceUrl: job.report.sourceUrl,
+    websiteName: job.report.websiteName,
+    previewUrl: `/preview/${req.params.scanId}`,
+    snapshot
+  });
+});
+
+app.get("/api/scans/:scanId/evidence/:pageIndex/:clipName?", (req, res) => {
+  const filePath = getEvidencePath(req.params.scanId, req.params.pageIndex, req.params.clipName);
   if (!filePath) return res.status(404).json({ error: "Screenshot evidence not found." });
   res.sendFile(filePath);
 });
+
+app.get("/preview/:scanId", (req, res) => {
+  const job = getScanJob(req.params.scanId);
+  if (!job || !job.report) {
+    return res.status(404).send("<h1>Preview not found or scan still running.</h1>");
+  }
+  const snapshot = getScanSnapshot(req.params.scanId);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.send(buildAccessiblePreviewHtml(job.report, snapshot));
+});
+
+const distDir = path.join(__dirname, "..", "dist");
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+}
 
 app.post("/api/scan", async (req, res) => {
   let browser;

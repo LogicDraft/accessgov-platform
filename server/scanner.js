@@ -5,6 +5,7 @@ const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { explainRuleSync, generateAiReportSummary } = require("./aiExplainer");
 
 const DATA_DIR = path.join(__dirname, "data", "scans");
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -66,62 +67,10 @@ function mapWcagPrinciple(tags = [], id = "") {
 }
 
 function extractWcagCriteria(tags = []) {
-  return tags
+  const mapped = tags
     .filter(t => /^wcag\d{3,4}$/.test(t))
     .map(t => t.replace(/^wcag(\d)(\d)(\d+)$/, "WCAG $1.$2.$3"));
-}
-
-function buildAiExplanation(violation) {
-  const id = violation.id;
-  const examples = {
-    "color-contrast": {
-      plain: "Text or icon color does not stand out enough against its background.",
-      impact: "Users with low vision, color blindness, or viewing screens in bright sunlight may not be able to read this text.",
-      fixCode: "/* Ensure >= 4.5:1 contrast for normal text */\ncolor: #183981; /* on #ffffff */"
-    },
-    "image-alt": {
-      plain: "An image is missing descriptive alternative text (alt attribute).",
-      impact: "Screen-reader users hear only the file name or nothing at all instead of the image's meaning.",
-      fixCode: '<img src="/logo.png" alt="Emblem of the Government of Karnataka" />'
-    },
-    "label": {
-      plain: "A form input field does not have a programmatically associated <label>.",
-      impact: "Screen-reader users cannot tell what information to type into the field, and clicking the label won't focus the input.",
-      fixCode: '<label htmlFor="search-box">Search Services</label>\n<input id="search-box" type="search" />'
-    },
-    "link-name": {
-      plain: "A link has no discernible text or accessible name.",
-      impact: "Screen-reader users navigating by links hear 'link' without knowing where it goes.",
-      fixCode: '<a href="/departments" aria-label="View all government departments">View all</a>'
-    },
-    "button-name": {
-      plain: "A button has no discernible text or accessible name.",
-      impact: "Assistive technology users cannot tell what action the button performs.",
-      fixCode: '<button type="button" aria-label="Open navigation menu"><MenuIcon /></button>'
-    },
-    "landmark-unique": {
-      plain: "Multiple navigation or region landmarks exist without unique labels.",
-      impact: "Screen-reader users jumping between landmarks cannot distinguish primary navigation from secondary navigation.",
-      fixCode: '<nav aria-label="Primary navigation">...</nav>'
-    },
-    "aria-allowed-role": {
-      plain: "An ARIA role was applied to an HTML element that does not support that role.",
-      impact: "Screen readers may misannounce the element or ignore its interactive behavior.",
-      fixCode: '<article class="card">\n  <button type="button">Open Details</button>\n</article>'
-    },
-    "label-content-name-mismatch": {
-      plain: "The element's aria-label does not include its visible text.",
-      impact: "Voice-control users speaking the visible label cannot activate the control.",
-      fixCode: '<button type="button">Promotional Campaigns</button>'
-    }
-  };
-
-  const match = examples[id];
-  return {
-    plainEnglish: match ? match.plain : violation.help,
-    userImpact: match ? match.impact : violation.description,
-    fixExample: match ? match.fixCode : `<!-- Review ${violation.id} at ${violation.helpUrl} -->`
-  };
+  return mapped.length ? mapped : ["WCAG 2.2 Best Practice"];
 }
 
 async function fetchRobotsDisallow(origin) {
@@ -164,9 +113,8 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
   let browser;
   try {
     updatePhase("Connecting to original website...");
-    const parsedStart = new URL(startUrl);
-    const origin = parsedStart.origin;
-    const robotsRules = await fetchRobotsDisallow(origin);
+    let allowedOrigin = new URL(startUrl).origin;
+    let robotsRules = await fetchRobotsDisallow(allowedOrigin);
 
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({
@@ -175,7 +123,7 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
     });
     const page = await context.newPage();
 
-    // SSRF safeguard on all subrequests
+    // Anti-SSRF / DNS rebinding safeguard on every network request
     await page.route("**/*", async route => {
       try {
         const u = new URL(route.request().url());
@@ -191,9 +139,9 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
     const queue = [startUrl];
     const visited = new Set();
     const pageResults = [];
+    const snapshotPages = [];
     const allIssues = [];
     let totalPasses = 0;
-    let totalIncomplete = 0;
 
     while (queue.length > 0 && pageResults.filter(p => p.status === "scanned").length < maxPages) {
       const currentUrl = queue.shift();
@@ -209,59 +157,101 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
       }
 
       try {
-        updatePhase(`Loading website content (${normalized})...`);
+        updatePhase(`Loading website content (${uObj.pathname || "/"})...`);
         const response = await page.goto(normalized, { waitUntil: "domcontentloaded", timeout: 25000 });
-        await page.waitForTimeout(1200);
+        await page.waitForTimeout(1100);
 
-        updatePhase(`Rendering JavaScript elements & inspecting structure...`);
+        // Update allowedOrigin if the first page redirected to the canonical domain (e.g. sevasindhu -> sevaone)
+        const finalOrigin = new URL(page.url()).origin;
+        if (pageResults.length === 0 && finalOrigin !== allowedOrigin) {
+          allowedOrigin = finalOrigin;
+          robotsRules = await fetchRobotsDisallow(allowedOrigin);
+        }
+
+        updatePhase("Rendering JavaScript elements...");
+        await page.waitForTimeout(400);
+
         const pageIndex = pageResults.length;
         const screenshotPath = path.join(DATA_DIR, `${scanId}_page_${pageIndex}.png`);
         await page.screenshot({ path: screenshotPath, fullPage: false });
 
-        // Check mobile overflow
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.waitForTimeout(200);
-        const mobileOverflow = await page.evaluate(
-          () => document.documentElement.scrollWidth > window.innerWidth
-        );
-        await page.setViewportSize({ width: 1440, height: 900 });
-
-        updatePhase(`Running WCAG accessibility tests on ${uObj.pathname || "/"}...`);
-        await page.addScriptTag({ path: axePath });
-        const axeData = await page.evaluate(async () => {
-          const results = await window.axe.run(document, {
-            runOnly: {
-              type: "tag",
-              values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
-            }
-          });
-          const links = Array.from(document.querySelectorAll("a[href]"))
+        updatePhase("Inspecting website structure...");
+        const extracted = await page.evaluate(() => {
+          const clean = s => (s || "").replace(/\s+/g, " ").trim();
+          const navLinks = Array.from(document.querySelectorAll("header a, nav a"))
+            .map(a => ({ text: clean(a.innerText), href: a.href }))
+            .filter(l => l.text && l.href);
+          const allLinks = Array.from(document.querySelectorAll("a[href]"))
             .map(a => a.href)
             .filter(Boolean);
+          const images = Array.from(document.querySelectorAll("img"))
+            .map(img => ({ src: img.src, alt: clean(img.getAttribute("alt")) }))
+            .filter(i => i.src);
+          const headings = Array.from(document.querySelectorAll("h1, h2, h3"))
+            .map(h => ({ tag: h.tagName, text: clean(h.innerText) }))
+            .filter(h => h.text);
+          const paragraphs = Array.from(document.querySelectorAll("main p, section p, article p"))
+            .map(p => clean(p.innerText))
+            .filter(t => t.length > 25);
+          const buttons = Array.from(document.querySelectorAll("button, a.btn, [role='button']"))
+            .map(b => clean(b.innerText))
+            .filter(Boolean);
+          const forms = Array.from(document.querySelectorAll("input:not([type='hidden']):not([type='password'])"))
+            .map(el => ({
+              type: el.type || "text",
+              placeholder: el.placeholder || "",
+              label: clean(
+                document.querySelector(`label[for="${el.id}"]`)?.innerText ||
+                  el.getAttribute("aria-label") ||
+                  el.placeholder ||
+                  el.name
+              )
+            }));
+          const footerLinks = Array.from(document.querySelectorAll("footer a"))
+            .map(a => ({ text: clean(a.innerText), href: a.href }))
+            .filter(l => l.text && l.href);
+
           return {
             title: document.title || "Untitled page",
+            lang: document.documentElement.getAttribute("lang") || "en",
             finalUrl: location.href,
-            violations: results.violations,
-            passes: results.passes.length,
-            incomplete: results.incomplete.length,
-            links
+            navLinks,
+            allLinks,
+            images,
+            headings,
+            paragraphs,
+            buttons,
+            forms,
+            footerLinks
           };
         });
 
-        totalPasses += axeData.passes;
-        totalIncomplete += axeData.incomplete;
+        snapshotPages.push({
+          url: extracted.finalUrl,
+          title: extracted.title,
+          lang: extracted.lang,
+          navLinks: extracted.navLinks.slice(0, 12),
+          images: extracted.images.slice(0, 10),
+          headings: extracted.headings.slice(0, 20),
+          paragraphs: extracted.paragraphs.slice(0, 16),
+          buttons: extracted.buttons.slice(0, 12),
+          forms: extracted.forms.slice(0, 6),
+          footerLinks: extracted.footerLinks.slice(0, 10)
+        });
 
-        // Discover same-origin internal links
+        updatePhase("Discovering internal pages...");
         const priorityPattern = /(about|service|department|contact|help|faq|feedback|policy|scheme)/i;
-        const internalLinks = Array.from(new Set(axeData.links))
+        const internalLinks = Array.from(new Set(extracted.allLinks))
           .filter(href => {
             try {
               const u = new URL(href);
+              const cleanHref = u.href.split("#")[0];
               return (
-                u.origin === origin &&
-                !visited.has(u.href.split("#")[0]) &&
-                !/\.(pdf|zip|jpg|jpeg|png|webp|mp4|mp3)$/i.test(u.pathname) &&
-                !/(login|signin|logout|auth)/i.test(u.pathname)
+                u.origin === allowedOrigin &&
+                !visited.has(cleanHref) &&
+                cleanHref !== extracted.finalUrl.split("#")[0] &&
+                !/\.(pdf|zip|jpg|jpeg|png|webp|mp4|mp3|docx?)$/i.test(u.pathname) &&
+                !/(login|signin|logout|auth|services\/?$)/i.test(u.pathname)
               );
             } catch {
               return false;
@@ -269,48 +259,106 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
           })
           .sort((a, b) => (priorityPattern.test(b) ? 1 : 0) - (priorityPattern.test(a) ? 1 : 0));
 
-        for (const link of internalLinks.slice(0, 12)) {
+        for (const link of internalLinks.slice(0, 15)) {
           const clean = link.split("#")[0];
           if (!visited.has(clean) && !queue.includes(clean)) {
             queue.push(clean);
           }
         }
 
-        const pageIssues = axeData.violations.map(v => {
+        updatePhase("Checking images and alternative text...");
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(150);
+        const mobileOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth
+        );
+        await page.setViewportSize({ width: 1440, height: 900 });
+
+        updatePhase("Testing colour contrast, forms, and keyboard accessibility...");
+        await page.addScriptTag({ path: axePath });
+
+        updatePhase("Running WCAG accessibility tests...");
+        const axeResults = await page.evaluate(async () => {
+          const results = await window.axe.run(document, {
+            runOnly: {
+              type: "tag",
+              values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+            }
+          });
+          return {
+            violations: results.violations,
+            incomplete: results.incomplete,
+            passes: results.passes.length
+          };
+        });
+
+        totalPasses += axeResults.passes;
+
+        // Capture element-level screenshot clips for top violations on this page
+        const mapRule = async (v, verificationLabel, clipBudget) => {
           const principle = mapWcagPrinciple(v.tags, v.id);
-          const criteria = extractWcagCriteria(v.tags);
-          const ai = buildAiExplanation(v);
+          const wcagCriteria = extractWcagCriteria(v.tags);
+          const aiExplanation = explainRuleSync(v);
+
+          let elementScreenshotUrl = null;
+          if (clipBudget.remaining > 0 && v.nodes?.[0]?.target?.[0]) {
+            try {
+              const loc = page.locator(v.nodes[0].target[0]).first();
+              if (await loc.isVisible({ timeout: 500 })) {
+                const clipName = `${scanId}_page_${pageIndex}_clip_${clipBudget.index}.png`;
+                await loc.screenshot({ path: path.join(DATA_DIR, clipName), timeout: 1500 });
+                elementScreenshotUrl = `/api/scans/${scanId}/evidence/${pageIndex}/${clipName}`;
+                clipBudget.remaining -= 1;
+                clipBudget.index += 1;
+              }
+            } catch {
+              // Ignore if element cannot be clipped
+            }
+          }
+
           return {
             id: v.id,
             title: v.help,
             severity: v.impact || "moderate",
             principle,
-            wcagCriteria: criteria.length ? criteria : ["WCAG 2.2 Best Practice"],
+            wcagCriteria,
             description: v.description,
-            aiExplanation: ai,
-            pageUrl: axeData.finalUrl,
+            aiExplanation,
+            pageUrl: extracted.finalUrl,
             helpUrl: v.helpUrl,
-            verification: "Automated (axe-core)",
+            verification: verificationLabel,
+            elementScreenshotUrl,
             totalNodes: v.nodes.length,
-            nodes: v.nodes.slice(0, 15).map(n => ({
+            nodes: v.nodes.slice(0, 12).map(n => ({
               target: n.target,
               html: n.html,
               failureSummary: n.failureSummary
             }))
           };
-        });
+        };
+
+        const clipBudget = { remaining: 3, index: 0 };
+        const pageIssues = [];
+        for (const v of axeResults.violations) {
+          pageIssues.push(await mapRule(v, "Automated (axe-core)", clipBudget));
+        }
+        for (const inc of axeResults.incomplete) {
+          pageIssues.push(await mapRule(inc, "Requires Manual Review", { remaining: 0, index: 0 }));
+        }
 
         allIssues.push(...pageIssues);
         pageResults.push({
           index: pageIndex,
-          url: axeData.finalUrl,
-          title: axeData.title,
+          url: extracted.finalUrl,
+          title: extracted.title,
           httpStatus: response?.status() ?? null,
           status: "scanned",
-          issueCount: pageIssues.length,
+          issueCount: pageIssues.filter(i => i.verification === "Automated (axe-core)").length,
+          manualReviewCount: pageIssues.filter(i => i.verification !== "Automated (axe-core)").length,
           mobileOverflow,
           screenshotUrl: `/api/scans/${scanId}/evidence/${pageIndex}`
         });
+
         state.pages = [...pageResults];
         state.pagesScanned = pageResults.filter(p => p.status === "scanned").length;
         state.pagesDiscovered = visited.size + queue.length;
@@ -324,65 +372,55 @@ async function runMultiPageScan(scanId, startUrl, maxPages = 5) {
       }
     }
 
-    // Mark remaining queued pages as not_scanned due to page limit
-    for (const rem of queue.slice(0, 10)) {
+    for (const rem of queue.slice(0, 12)) {
       if (!visited.has(rem)) {
-        pageResults.push({ url: rem, status: "not_scanned", reason: `Max page limit (${maxPages}) reached` });
+        pageResults.push({
+          url: rem,
+          status: "not_scanned",
+          reason: `Not scanned because maximum page limit (${maxPages}) was reached`
+        });
       }
     }
 
-    updatePhase("Organising detected issues & generating accessibility report...");
-
+    updatePhase("Organising detected issues...");
+    const automatedIssues = allIssues.filter(i => i.verification === "Automated (axe-core)");
     const severityCounts = { critical: 0, serious: 0, moderate: 0, minor: 0 };
     const principleCounts = { Perceivable: 0, Operable: 0, Understandable: 0, Robust: 0 };
-    const recurringMap = new Map();
 
-    for (const issue of allIssues) {
+    for (const issue of automatedIssues) {
       severityCounts[issue.severity] = (severityCounts[issue.severity] || 0) + 1;
       principleCounts[issue.principle] = (principleCounts[issue.principle] || 0) + 1;
-      const rec = recurringMap.get(issue.id) || { id: issue.id, title: issue.title, severity: issue.severity, pages: new Set() };
-      rec.pages.add(issue.pageUrl);
-      recurringMap.set(issue.id, rec);
     }
 
-    const recurringIssues = Array.from(recurringMap.values())
-      .filter(r => r.pages.size > 1)
-      .map(r => ({ id: r.id, title: r.title, severity: r.severity, pageCount: r.pages.size }));
-
-    const topPriorities = [...allIssues]
-      .sort((a, b) => {
-        const order = { critical: 0, serious: 1, moderate: 2, minor: 3 };
-        return (order[a.severity] ?? 4) - (order[b.severity] ?? 4);
-      })
-      .slice(0, 3)
-      .map(i => `${i.title} (${i.severity.toUpperCase()} · ${i.principle})`);
+    updatePhase("Generating accessibility report...");
+    const websiteName = pageResults.find(p => p.status === "scanned")?.title || new URL(startUrl).hostname;
+    const aiSummary = await generateAiReportSummary({
+      websiteName,
+      pagesScanned: pageResults.filter(p => p.status === "scanned").length,
+      allIssues
+    });
 
     const report = {
       scanId,
-      websiteName: pageResults.find(p => p.status === "scanned")?.title || parsedStart.hostname,
+      websiteName,
       sourceUrl: startUrl,
       scannedAt: new Date().toISOString(),
       maxPages,
       pagesScanned: pageResults.filter(p => p.status === "scanned").length,
-      totalIssues: allIssues.length,
+      totalIssues: automatedIssues.length,
+      manualReviewItems: allIssues.length - automatedIssues.length,
       severityCounts,
       principleCounts,
       totalPasses,
-      totalIncomplete,
-      aiSummary: {
-        overview:
-          allIssues.length === 0
-            ? "No automated WCAG 2.2 AA violations were detected on the scanned pages. Manual keyboard and screen-reader testing is still required."
-            : `Detected ${allIssues.length} automated accessibility issue(s) across ${pageResults.filter(p => p.status === "scanned").length} scanned page(s).`,
-        topPriorities,
-        recurringIssues
-      },
+      aiSummary,
       pages: pageResults,
       issues: allIssues,
       note: "Automated findings are a starting point, not proof of full WCAG 2.2 AA conformance. Manual keyboard, screen-reader, and usability testing are still required."
     };
 
     fs.writeFileSync(path.join(DATA_DIR, `${scanId}.json`), JSON.stringify(report, null, 2));
+    fs.writeFileSync(path.join(DATA_DIR, `${scanId}_snapshot.json`), JSON.stringify(snapshotPages, null, 2));
+
     state.status = "completed";
     state.phase = "Scan complete";
     state.report = report;
@@ -402,7 +440,7 @@ async function startScanJob(rawUrl, maxPages = 5) {
     scanId,
     sourceUrl: target,
     status: "running",
-    phase: "Initialising headless browser...",
+    phase: "Connecting to original website...",
     maxPages: limit,
     pagesScanned: 0,
     pagesDiscovered: 1,
@@ -423,9 +461,23 @@ function getScanJob(scanId) {
   return null;
 }
 
-function getEvidencePath(scanId, pageIndex) {
+function getScanSnapshot(scanId) {
+  const filePath = path.join(DATA_DIR, `${scanId}_snapshot.json`);
+  if (fs.existsSync(filePath)) {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  }
+  return [];
+}
+
+function getEvidencePath(scanId, pageIndex, clipName) {
+  if (clipName) {
+    const safeClip = path.basename(clipName);
+    if (!safeClip.startsWith(`${scanId}_page_`)) return null;
+    const p = path.join(DATA_DIR, safeClip);
+    return fs.existsSync(p) ? p : null;
+  }
   const p = path.join(DATA_DIR, `${scanId}_page_${Number(pageIndex)}.png`);
   return fs.existsSync(p) ? p : null;
 }
 
-module.exports = { startScanJob, getScanJob, getEvidencePath, validatePublicUrl };
+module.exports = { startScanJob, getScanJob, getScanSnapshot, getEvidencePath, validatePublicUrl };

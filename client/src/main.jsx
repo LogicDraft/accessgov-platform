@@ -1,14 +1,68 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Accessibility, ClipboardCheck, Globe2, Landmark, Menu, ShieldCheck, X } from "lucide-react";
+import { ClipboardCheck, ExternalLink, Globe2, Landmark, Menu, ShieldCheck, X } from "lucide-react";
 import SevaOnePortal from "./components/SevaOnePortal";
 import ScannerModule from "./components/ScannerModule";
 import IssueRegisterView from "./components/IssueRegisterView";
 import "./styles.css";
 
+function ImprovedPreviewView({ scanContext, onBackToScanner, onOpenSevaOne }) {
+  const isSevaSite = /sevaone\.karnataka\.gov\.in|sevasindhu\.karnataka\.gov\.in/i.test(
+    scanContext?.sourceUrl || ""
+  );
+
+  return (
+    <main id="main-content" tabIndex={-1} className="softly-scanner-page">
+      <section className="softly-scanner-wrap" aria-labelledby="improved-preview-h1">
+        <div className="softly-card">
+          <div className="results-header">
+            <div>
+              <span className="softly-badge-sage">Separately Hosted Reconstruction Preview</span>
+              <h1 id="improved-preview-h1" style={{ margin: "4px 0" }}>
+                Improved Accessible Website: {scanContext.websiteName}
+              </h1>
+              <p className="summary-url">
+                Scan ID: <code>{scanContext.scanId}</code> · Original URL: {scanContext.sourceUrl}
+              </p>
+            </div>
+            <div className="export-actions">
+              <a
+                className="softly-improve-btn"
+                style={{ textDecoration: "none" }}
+                href={`/preview/${scanContext.scanId}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open Standalone Hosted Preview <ExternalLink size={15} aria-hidden="true" />
+              </a>
+              {isSevaSite && (
+                <button type="button" className="download-button" onClick={onOpenSevaOne}>
+                  Open Full Interactive Seva One Portal
+                </button>
+              )}
+              <button type="button" className="download-button secondary-export" onClick={onBackToScanner}>
+                Back to Scan Report
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="softly-card" style={{ padding: 0, overflow: "hidden" }}>
+          <iframe
+            title={`Accessible reconstruction preview of ${scanContext.websiteName}`}
+            src={`/preview/${scanContext.scanId}`}
+            style={{ width: "100%", height: "78vh", border: 0, display: "block" }}
+          />
+        </div>
+      </section>
+    </main>
+  );
+}
+
 function App() {
   const [module, setModule] = useState("portal");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scanContext, setScanContext] = useState(null);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -49,7 +103,6 @@ function App() {
               {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>
             <div className="topbar-brand">
-              <Accessibility size={18} aria-hidden="true" />
               <strong>
                 access<span>gov</span>
               </strong>
@@ -97,8 +150,27 @@ function App() {
           )}
         </div>
 
-        {module === "portal" && <SevaOnePortal onScan={() => selectModule("scanner")} />}
-        {module === "scanner" && <ScannerModule />}
+        {module === "portal" && (
+          <SevaOnePortal
+            onScan={() => selectModule("scanner")}
+            scanContext={scanContext}
+          />
+        )}
+        {module === "scanner" && (
+          <ScannerModule
+            onViewImproved={report => {
+              setScanContext(report);
+              selectModule("preview");
+            }}
+          />
+        )}
+        {module === "preview" && scanContext && (
+          <ImprovedPreviewView
+            scanContext={scanContext}
+            onBackToScanner={() => selectModule("scanner")}
+            onOpenSevaOne={() => selectModule("portal")}
+          />
+        )}
         {module === "register" && <IssueRegisterView />}
       </div>
     </div>

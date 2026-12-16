@@ -8,7 +8,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Globe2,
   Image as ImageIcon,
   LoaderCircle,
   Sparkles
@@ -25,6 +24,8 @@ export default function ScannerModule({ onViewImproved }) {
   const [severityFilter, setSeverityFilter] = useState("all");
   const [principleFilter, setPrincipleFilter] = useState("all");
   const [pageFilter, setPageFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [verificationFilter, setVerificationFilter] = useState("all");
   const pollRef = useRef(null);
 
   useEffect(() => {
@@ -56,6 +57,11 @@ export default function ScannerModule({ onViewImproved }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not start scan.");
       setJob(data);
+      setSeverityFilter("all");
+      setPrincipleFilter("all");
+      setPageFilter("all");
+      setTypeFilter("all");
+      setVerificationFilter("all");
 
       pollRef.current = setInterval(async () => {
         try {
@@ -95,12 +101,12 @@ export default function ScannerModule({ onViewImproved }) {
       `- **URL:** ${report.sourceUrl}`,
       `- **Scanned At:** ${report.scannedAt}`,
       `- **Pages Scanned:** ${report.pagesScanned} (max ${report.maxPages})`,
-      `- **Total Issues:** ${report.totalIssues}`,
+      `- **Automated Issues:** ${report.totalIssues} | **Manual Review Items:** ${report.manualReviewItems || 0}`,
       ``,
       `## Issues`,
       ...report.issues.map(
         i =>
-          `### [${i.severity.toUpperCase()}] ${i.title} (${i.principle})\n- **Page:** ${i.pageUrl}\n- **Criteria:** ${i.wcagCriteria.join(", ")}\n- **Plain English:** ${i.aiExplanation.plainEnglish}\n`
+          `### [${i.severity.toUpperCase()}] ${i.title} (${i.principle} · ${i.verification})\n- **Page:** ${i.pageUrl}\n- **Criteria:** ${i.wcagCriteria.join(", ")}\n- **Plain English:** ${i.aiExplanation.plainEnglish}\n`
       )
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
@@ -111,6 +117,11 @@ export default function ScannerModule({ onViewImproved }) {
     URL.revokeObjectURL(link.href);
   };
 
+  const issueTypes = useMemo(() => {
+    if (!report?.issues) return [];
+    return Array.from(new Set(report.issues.map(i => i.id))).sort();
+  }, [report]);
+
   const filteredIssues = useMemo(() => {
     if (!report?.issues) return [];
     return [...report.issues]
@@ -119,9 +130,11 @@ export default function ScannerModule({ onViewImproved }) {
         if (severityFilter !== "all" && i.severity !== severityFilter) return false;
         if (principleFilter !== "all" && i.principle !== principleFilter) return false;
         if (pageFilter !== "all" && i.pageUrl !== pageFilter) return false;
+        if (typeFilter !== "all" && i.id !== typeFilter) return false;
+        if (verificationFilter !== "all" && i.verification !== verificationFilter) return false;
         return true;
       });
-  }, [report, severityFilter, principleFilter, pageFilter]);
+  }, [report, severityFilter, principleFilter, pageFilter, typeFilter, verificationFilter]);
 
   const scannedPages = report?.pages?.filter(p => p.status === "scanned") || [];
 
@@ -247,7 +260,7 @@ export default function ScannerModule({ onViewImproved }) {
                 </div>
                 <div className="metric-box lavender">
                   <strong>{report.totalIssues}</strong>
-                  <span>Total Issues</span>
+                  <span>Automated Violations</span>
                 </div>
                 <div className="metric-box coral">
                   <strong>{report.severityCounts.critical + report.severityCounts.serious}</strong>
@@ -314,16 +327,17 @@ export default function ScannerModule({ onViewImproved }) {
                     ) : (
                       <div className="evidence-placeholder">
                         <ImageIcon size={24} aria-hidden="true" />
-                        <span>{p.status}</span>
+                        <span>{p.status.replace("_", " ")}</span>
                       </div>
                     )}
                     <div className="evidence-info">
-                      <span className={`page-status-dot ${p.status}`}>{p.status}</span>
+                      <span className={`page-status-dot ${p.status}`}>{p.status.replace("_", " ")}</span>
                       <strong>{p.title || p.url}</strong>
                       <small>{p.url}</small>
                       {p.status === "scanned" && (
                         <small>
-                          {p.issueCount} issue(s) · Mobile overflow: {p.mobileOverflow ? "Yes" : "No"}
+                          {p.issueCount} violation(s) · {p.manualReviewCount || 0} manual review · Mobile overflow:{" "}
+                          {p.mobileOverflow ? "Yes" : "No"}
                         </small>
                       )}
                       {p.reason && <small>{p.reason}</small>}
@@ -359,17 +373,28 @@ export default function ScannerModule({ onViewImproved }) {
                       </option>
                     ))}
                   </select>
+                  <select aria-label="Filter by issue type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+                    <option value="all">All Issue Types</option>
+                    {issueTypes.map(t => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                  <select aria-label="Filter by verification status" value={verificationFilter} onChange={e => setVerificationFilter(e.target.value)}>
+                    <option value="all">Automated &amp; Manual</option>
+                    <option value="Automated (axe-core)">Automated Verified Only</option>
+                    <option value="Requires Manual Review">Requires Manual Review</option>
+                  </select>
                 </div>
               </div>
 
               <div className="issue-list">
                 {filteredIssues.length === 0 && (
                   <div className="success">
-                    <Check size={20} aria-hidden="true" /> No automated violations match the current filter.
+                    <Check size={20} aria-hidden="true" /> No findings match the current filter.
                   </div>
                 )}
                 {filteredIssues.map((v, idx) => {
-                  const key = `${v.id}-${idx}`;
+                  const key = `${v.id}-${v.pageUrl}-${idx}`;
                   return (
                     <article className="issue" key={key}>
                       <button
@@ -382,7 +407,7 @@ export default function ScannerModule({ onViewImproved }) {
                         <span>
                           <b>{v.title}</b>
                           <small>
-                            {v.principle} · {v.wcagCriteria.join(", ")} · {v.totalNodes} element(s) · {v.pageUrl}
+                            {v.principle} · {v.wcagCriteria.join(", ")} · {v.verification} · {v.totalNodes} element(s) · {v.pageUrl}
                           </small>
                         </span>
                         <ChevronDown size={16} aria-hidden="true" />
@@ -392,6 +417,16 @@ export default function ScannerModule({ onViewImproved }) {
                           <p><strong>Plain-English Explanation:</strong> {v.aiExplanation.plainEnglish}</p>
                           <p><strong>Why this creates difficulty:</strong> {v.aiExplanation.userImpact}</p>
                           <p><strong>Verification:</strong> {v.verification}</p>
+                          {v.elementScreenshotUrl && (
+                            <div className="element-evidence-box">
+                              <h4>Affected Element Visual Evidence</h4>
+                              <img
+                                src={v.elementScreenshotUrl}
+                                alt={`Visual crop of affected element for ${v.id}`}
+                                className="element-clip-img"
+                              />
+                            </div>
+                          )}
                           <h4>Recommended Fix Example</h4>
                           <code>{v.aiExplanation.fixExample}</code>
                           <h4>Affected HTML Elements</h4>

@@ -45,7 +45,7 @@ function Breadcrumb({ title, onHome }) {
   );
 }
 
-export default function SevaOnePortal({ onScan }) {
+export default function SevaOnePortal({ onScan, scanContext }) {
   const [activePage, setActivePage] = useState("home");
   const [lang, setLang] = useState("en");
   const [query, setQuery] = useState("");
@@ -132,6 +132,13 @@ export default function SevaOnePortal({ onScan }) {
       />
 
       <main id="main-content" tabIndex={-1}>
+        {scanContext && (
+          <div className="scan-context-banner" role="status">
+            <strong>Improved Accessible Preview</strong> — Generated from Scan{" "}
+            <code>{scanContext.scanId.slice(0, 8)}</code> ({scanContext.sourceUrl}) ·{" "}
+            {scanContext.totalIssues} automated issue(s) addressed in this reconstruction.
+          </div>
+        )}
         {activePage === "home" && (
           <>
             <section className="identity-hero" aria-labelledby="portal-title">

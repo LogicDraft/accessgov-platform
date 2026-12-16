@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Outfit:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Reenie+Beanie&display=swap');
 
 :root {
   font-family: Poppins, "Poppins Fallback", Arial, sans-serif;
@@ -1885,4 +1885,354 @@ summary:focus-visible,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Softly-Inspired Scanner UI */
+.softly-scanner-page {
+  background: #FDFCF8;
+  color: #292524;
+  font-family: Outfit, Poppins, sans-serif;
+  min-height: calc(100vh - 48px);
+  padding: 36px 20px 64px;
+}
+
+.softly-scanner-wrap {
+  max-width: 1060px;
+  margin: auto;
+  display: grid;
+  gap: 20px;
+}
+
+.softly-handwritten {
+  font-family: "Reenie Beanie", cursive;
+  font-size: 28px;
+  color: #4f6d58;
+  display: block;
+}
+
+.softly-intro h1 {
+  font-size: 32px;
+  font-weight: 700;
+  color: #292524;
+  margin: 4px 0 10px;
+}
+
+.softly-intro p {
+  color: #78716C;
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 760px;
+}
+
+.softly-card {
+  background: #fff;
+  border: 1px solid #e7e5e4;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 4px 20px rgba(41, 37, 36, 0.04);
+}
+
+.softly-form-card label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  color: #292524;
+  margin-bottom: 8px;
+}
+
+.softly-input-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.softly-input-row input {
+  flex: 1;
+  min-width: 240px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  background: #FDFCF8;
+  color: #292524;
+}
+
+.softly-page-select {
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #FDFCF8;
+  color: #292524;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.softly-primary-btn,
+.softly-improve-btn {
+  border: 0;
+  border-radius: 10px;
+  background: #292524;
+  color: #FDFCF8;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.softly-improve-btn {
+  background: #3d5a45;
+}
+
+.softly-progress-card {
+  background: #E8EFE8;
+  border-color: #cbd9cb;
+}
+
+.progress-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #292524;
+  font-size: 15px;
+}
+
+.progress-meta {
+  font-size: 13px;
+  color: #57534e;
+  margin: 8px 0 0;
+}
+
+.progress-page-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+.progress-page-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #292524;
+}
+
+.page-status-dot {
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #e7e5e4;
+  color: #292524;
+}
+
+.page-status-dot.scanned {
+  background: #E8EFE8;
+  color: #274e34;
+}
+
+.page-status-dot.failed {
+  background: #FFB7B2;
+  color: #7f1d1d;
+}
+
+.softly-badge-sage {
+  display: inline-block;
+  background: #E8EFE8;
+  color: #274e34;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+}
+
+.summary-url {
+  color: #78716C;
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.softly-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.metric-box {
+  background: #f5f5f4;
+  padding: 14px;
+  border-radius: 10px;
+}
+
+.metric-box.sage {
+  background: #E8EFE8;
+}
+
+.metric-box.lavender {
+  background: #EFEDF4;
+}
+
+.metric-box.coral {
+  background: #fde2e0;
+}
+
+.metric-box strong {
+  display: block;
+  font-size: 24px;
+  color: #292524;
+}
+
+.metric-box span {
+  font-size: 12px;
+  color: #57534e;
+}
+
+.severity-bars {
+  display: grid;
+  gap: 8px;
+}
+
+.sev-bar-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.sev-label {
+  text-transform: capitalize;
+  font-weight: 600;
+}
+
+.sev-track {
+  height: 8px;
+  background: #f5f5f4;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.sev-fill {
+  height: 100%;
+  border-radius: 6px;
+}
+
+.sev-fill.critical { background: #dc2626; }
+.sev-fill.serious { background: #ea580c; }
+.sev-fill.moderate { background: #d97706; }
+.sev-fill.minor { background: #65a30d; }
+
+.softly-ai-card {
+  background: #EFEDF4;
+  border-color: #dcd7e8;
+}
+
+.ai-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #292524;
+}
+
+.ai-head h3 {
+  margin: 0;
+}
+
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.evidence-card {
+  border: 1px solid #e7e5e4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #FDFCF8;
+}
+
+.evidence-thumb {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+  border-bottom: 1px solid #e7e5e4;
+}
+
+.evidence-placeholder {
+  height: 130px;
+  display: grid;
+  place-items: center;
+  color: #78716C;
+  background: #f5f5f4;
+}
+
+.evidence-info {
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.evidence-info small {
+  color: #78716C;
+  overflow-wrap: anywhere;
+}
+
+.filter-controls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.filter-selects {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-selects select {
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  background: #FDFCF8;
+}
+
+.scan-context-banner {
+  background: #E8EFE8;
+  color: #274e34;
+  border-bottom: 1px solid #cbd9cb;
+  padding: 10px 20px;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .softly-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.element-evidence-box {
+  margin: 10px 0;
+}
+
+.element-clip-img {
+  max-width: 100%;
+  max-height: 160px;
+  border: 2px solid #e48625;
+  border-radius: 6px;
+  background: #fff;
+  display: block;
 }
